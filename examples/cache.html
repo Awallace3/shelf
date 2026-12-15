@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unbounded cache</title><link rel="stylesheet" href="report.css">
+<script id="shelf-metadata" type="application/json">
+{"project":"Retrieval","created":"2026-01-04","tags":["cache","latency","memory"],
+ "findings":[
+  {"section":"speed","outcome":"positive","claim":"Caching cut 95th percentile latency from 120 to 72 ms."},
+  {"section":"memory","outcome":"negative","claim":"Peak memory reached 144 MB, exceeding the 96 MB budget."}],
+ "related":[{"path":"baseline.html","relation":"tests"}]}
+</script>
+<a href="shelf.html">← SHELF</a> · Illustrative data
+<h1>Unbounded cache</h1>
+<h2 id="speed">Faster repeated requests</h2>
+<figure>Baseline · 120 ms <meter value="120" max="150"></meter>
+Cached · 72 ms <meter value="72" max="150"></meter>
+<figcaption>95th percentile response time under identical request replay.</figcaption></figure>
+<h2 id="memory">Memory budget exceeded</h2>
+<figure>Budget · 96 MB <meter value="96" max="150"></meter>
+Peak · 144 MB <meter value="144" max="150"></meter>
+<figcaption>Keeping every result breaks our <a href="baseline.html#budget">operating constraint</a>.</figcaption></figure>

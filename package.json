@@ -1,0 +1,23 @@
+{
+  "name": "@awallace3/shelf",
+  "version": "0.1.0-alpha.1",
+  "description": "Searchable HTML, Embedded & Local-First: an experiment library for humans and agents",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": "github:Awallace3/shelf",
+  "engines": { "node": ">=22.12" },
+  "bin": { "shelf": "bin/shelf.js" },
+  "files": ["bin/", "lib/", "web/", "skills/", "examples/"],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node bin/shelf.js build examples",
+    "test:browser": "node test/browser.js"
+  },
+  "dependencies": {
+    "@highlightjs/cdn-assets": "11.11.1",
+    "katex": "^0.19.1",
+    "ml-matrix": "^6.12.1",
+    "parse5": "^7.3.0"
+  },
+  "devDependencies": { "puppeteer-core": "^26.2.0" }
+}

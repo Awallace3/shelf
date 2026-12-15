@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latency budget</title><link rel="stylesheet" href="report.css">
+<script id="shelf-metadata" type="application/json">
+{"project":"Retrieval","created":"2026-01-02","tags":["latency","baseline","replay"]}
+</script>
+<a href="shelf.html">← SHELF</a> · Illustrative data
+<h1>Latency budget</h1>
+<h2 id="budget">Two constraints</h2>
+<figure>95th percentile latency: 120 ms <meter value="120" max="150">120 ms</meter>
+Memory: 64 MB <meter value="64" max="150">64 MB</meter>
+<figcaption>Starting point for the synthetic evaluation. Longer bars mean more cost.</figcaption></figure>
+<p>Can we serve the same search results in under 100 ms without exceeding 96 MB? Replay the same requests for each variant.</p>

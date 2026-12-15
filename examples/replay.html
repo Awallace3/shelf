@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cold cache replay</title><link rel="stylesheet" href="report.css">
+<script id="shelf-metadata" type="application/json">
+{"project":"Replication","created":"2026-01-15","tags":["cache","latency","replay"],
+ "findings":[{"section":"cold","outcome":"negative","claim":"With all unique requests, caching missed the 100 ms target and added 6 ms."}],
+ "related":[{"path":"cache.html","relation":"tests"}]}
+</script>
+<a href="shelf.html">← SHELF</a> · Illustrative data
+<h1>Cold cache replay</h1>
+<h2 id="cold">No repeated requests</h2>
+<figure>Without caching · 120 ms <meter value="120" max="150"></meter>
+Unbounded cache · 126 ms <meter value="126" max="150"></meter>
+<figcaption>95th percentile latency for an identical cold request stream with and without caching.</figcaption></figure>
+<p>Replay the same requests for each variant. Every request missed the cache. This tests whether the gain from <a href="cache.html#speed">repeated requests</a> transfers to a cold workload, not whether the original comparison was correct.</p>

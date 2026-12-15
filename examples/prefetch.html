@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predictive prefetch</title><link rel="stylesheet" href="report.css">
+<script id="shelf-metadata" type="application/json">
+{"project":"Scheduling","created":"2026-01-10","tags":["prefetch","latency"],
+ "findings":[{"section":"tail","outcome":"negative","claim":"Prefetch increased tail latency from 84 to 116 ms under contention."}],
+ "related":[{"path":"bounded.html","relation":"builds-on"}]}
+</script>
+<a href="shelf.html">← SHELF</a> · Illustrative data
+<h1>Predictive prefetch</h1>
+<h2 id="tail">Slower under contention</h2>
+<figure>Bounded cache · 84 ms <meter value="84" max="150"></meter>
+With prefetch · 116 ms <meter value="116" max="150"></meter>
+<figcaption>95th percentile latency for the same request stream.</figcaption></figure>
+<p>Speculative requests competed with the foreground queue. Keep the <a href="bounded.html">bounded cache</a> and try prefetching only during idle periods.</p>

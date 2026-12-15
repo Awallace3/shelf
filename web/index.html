@@ -1,0 +1,52 @@
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHELF</title>
+<link rel="icon" href="data:,">
+<!-- style -->
+</head>
+<body>
+<main>
+  <header class="row">
+    <div class="brand"><svg width="28" height="26" viewBox="0 0 28 26" stroke="currentColor" stroke-width="3" fill="none" aria-hidden="true"><path d="M3 3v17m6-14v14m6-18v18m4-16 6 15M0 24h28"/></svg>SHELF</div>
+    <span id="name"></span>
+    <button id="theme">Light</button>
+  </header>
+  <section class="row search">
+    <input type="search" aria-label="Search reports" id="q" placeholder="Search a question, idea or file…" autocomplete="off">
+    <button id="graph" aria-haspopup="dialog">Explore graph ↗</button>
+  </section>
+  <div class="row filters">
+    <select id="outcome" aria-label="Finding outcome">
+      <option value="">All outcomes</option><option value="positive">Positive</option>
+      <option value="negative">Negative</option><option value="inconclusive">Inconclusive</option>
+    </select>
+    <select id="tag" aria-label="Tag"><option value="">All tags</option></select>
+    <select id="project" aria-label="Project"><option value="">All projects</option></select>
+    <select id="period" aria-label="Period"><option value="">All dates</option><option value="week">Last 7 days</option></select>
+    <button id="clear" hidden>Clear filters</button>
+  </div>
+  <p id="count" role="status">Opening library…</p>
+  <div id="results"></div>
+  <button id="more" hidden>Show more</button>
+  <footer>Press / to search · Quote a phrase for exact matches · Outcomes are reported by authors, not inferred.</footer>
+</main>
+<dialog aria-labelledby="graph-heading" id="map">
+  <div class="row top"><strong id="graph-heading">Idea graph</strong>
+    <label><input id="similar" type="checkbox"> Suggested links</label>
+    <button id="close" autofocus>Close ✕</button>
+  </div>
+  <div class="workspace">
+    <div class="plot">
+      <svg id="network" viewBox="0 0 720 550" role="group" aria-label="Report connections"></svg>
+      <div class="row tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Reset</button></div>
+    </div>
+    <aside><select id="focus" aria-label="Focus report"></select><div id="info"></div></aside>
+  </div>
+  <div class="legend" id="legend"></div>
+</dialog>
+<!-- catalog -->
+<!-- scripts -->
+</body>
+</html>

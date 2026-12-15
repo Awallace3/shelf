@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bounded cache</title><link rel="stylesheet" href="report.css">
+<script id="shelf-metadata" type="application/json">
+{"project":"Retrieval","created":"2026-01-07","tags":["cache","memory","latency"],
+ "findings":[{"section":"cap","outcome":"positive","claim":"Evicting old entries kept latency at 84 ms and memory at 88 MB, meeting both targets."}],
+ "related":[{"path":"cache.html","relation":"builds-on"}]}
+</script>
+<a href="shelf.html">← SHELF</a> · Illustrative data
+<h1>Bounded cache</h1>
+<h2 id="cap">Eviction meets both targets</h2>
+<figure>Latency · 84 of 100 ms <meter value="84" max="100"></meter>
+Peak memory · 88 of 96 MB <meter value="88" max="96"></meter>
+<figcaption>Each bar is relative to its own <a href="baseline.html#budget">budget</a>.</figcaption></figure>
+<p>Evicting the least recently used entries reduced peak memory by 56 MB compared with the <a href="cache.html#memory">unbounded cache</a>.</p>
