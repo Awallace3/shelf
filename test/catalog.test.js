@@ -84,3 +84,49 @@ test('reject bad finding targets, refuse clobbers, and bundle offline dependenci
   fs.writeFileSync(path.join(root,'shelf.html'),'do not replace');
   assert.throws(()=>build(root),/overwrite/);
 });
+
+test('N/A is explicit, searchable and distinct from missing metadata',t=>{
+  const root=demo(t);
+  fs.writeFileSync(path.join(root,'legacy.html'),'<title>Legacy</title>');
+  build(root);
+  assert.deepEqual(cli(root,'search','--outcome','na').results.map(r=>r.path),['baseline.html']);
+  assert.equal(cli(root,'search','--outcome','na','--project','Scheduling').total,0);
+  assert.equal(cli(root,'search').total,7);
+});
+
+test('compact live edits preserve report content, suggest paths and surface review and replacement',t=>{
+  const root=demo(t), file='new/note.html', full=path.join(root,file);
+  fs.mkdirSync(path.dirname(full));
+  const original='<!doctype html><html><head><title>Cache latency</title></head><body><h2 id="memory">Memory</h2>α</body></html>';
+  fs.writeFileSync(full,original);
+  const before=cli(root,'meta',file,'--suggest');
+  assert.deepEqual(before.sections,['memory']);
+  assert.ok(before.candidates.some(c=>c.path==='../cache.html'));
+  const related=[{path:'../cache.html',relation:'supersedes'}];
+  const patch={related,findings:[],reviewAfter:'2000-01-01',tags:['</script>']};
+  cli(root,'meta',file,'--set',JSON.stringify(patch));
+  const after=cli(root,'meta',file,'--set','{"project":"Retrieval"}','--suggest');
+  assert.deepEqual(after.metadata.related,related);
+  assert.equal(after.metadata.tags[0],'</script>');
+  assert.ok(!after.candidates.some(c=>c.path==='../cache.html'));
+  assert.equal(fs.readFileSync(full,'utf8').replace(/<script[^>]+>[\s\S]*?<\/script>\n/,''),original);
+  build(root);
+  assert.deepEqual(cli(root,'review').map(d=>d.path),[file]);
+  assert.deepEqual(cli(root,'search').results.find(d=>d.path==='cache.html').supersededBy,[file]);
+  cli(root,'meta',file,'--set','{"reviewAfter":""}');
+  assert.throws(()=>build(root,true),/stale/);
+  build(root);
+  assert.deepEqual(cli(root,'review'),[]);
+});
+
+test('invalid patches never modify the file or follow symlinks',t=>{
+  const root=demo(t), meta=require('../lib/meta'), file='cache.html';
+  const original=fs.readFileSync(path.join(root,file));
+  for (const patch of [{reviewAfter:'2026-02-29'},{unknown:1},{findings:[{section:'bad',claim:'x',outcome:'positive'}]},
+    {related:[{path:'missing.html',relation:'tests'}]}]) {
+    assert.throws(()=>meta(root,file,{set:JSON.stringify(patch)}));
+  }
+  fs.symlinkSync(file,path.join(root,'alias.html'));
+  for (const f of ['alias.html','../cache.html','shelf.html']) assert.throws(()=>meta(root,f,{set:'{"tags":[]}'}));
+  assert.deepEqual(fs.readFileSync(path.join(root,file)),original);
+});

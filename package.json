@@ -9,8 +9,9 @@
   "bin": { "shelf": "bin/shelf.js" },
   "files": ["bin/", "lib/", "web/", "skills/", "examples/"],
   "scripts": {
-    "test": "node --test test/*.test.js",
-    "demo": "node bin/shelf.js build examples",
+    "postinstall": "node lib/skills.js",
+    "test": "node demo/render.js --check && node --test test/*.test.js",
+    "demo": "node demo/render.js && node bin/shelf.js build examples",
     "test:browser": "node test/browser.js"
   },
   "dependencies": {

@@ -4,6 +4,7 @@ const path = require('node:path');
 const {parseArgs} = require('node:util');
 const {build,load} = require('../lib/catalog');
 const {library} = require('../lib/search');
+const skills = require('../lib/skills');
 
 const help = `SHELF · Searchable HTML, Embedded & Local-First
 Usage: shelf <command> [arguments] [--dir DIR]
@@ -11,23 +12,39 @@ Usage: shelf <command> [arguments] [--dir DIR]
   new <file.html> [--title TITLE]       Create an offline report starter
   build [DIR]                           Write shelf.html next to your reports
   check [DIR]                           Validate metadata, graph and freshness
-  search [terms] [--outcome positive|negative|inconclusive]
-                 [--tag TAG] [--project NAME] [--limit N] [--json]
+  search [terms] [--outcome positive|negative|inconclusive|na]
+                 [--tag TAG] [--pr any|OWNER/REPO#N] [--project NAME] [--limit N] [--json]
   read <file.html> [--section ID] [--json]
   links <file.html> [--json]           Show incoming and outgoing links
+  meta <file.html> [--suggest] [--set JSON | --add-pr URL]  Inspect or patch live report metadata
+  review [--json]                       List reports due for review
+  skills install [--dir PATH]           Copy missing skills to ~/.agents/skills or PATH
 
-Search, read and links use the last build, not live files.`;
+Search, read, links, review and candidate matches use the last build.
+Meta returns compact JSON. --set replaces only named fields (whole arrays); rebuild after edits.`;
 
-function run() {
+async function run() {
   const {positionals:[command,...args],values} = parseArgs({
     allowPositionals:true,options:{
-      ...Object.fromEntries(['dir','title','outcome','tag','project','limit','section'].map(key=>[key,{type:'string'}])),
-      json:{type:'boolean'},help:{type:'boolean',short:'h'}
+      ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set'].map(key=>[key,{type:'string'}])),
+      'add-pr':{type:'string',multiple:true},
+      json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }
   });
-  if (!command || values.help || command==='help') return console.log(help);
+  if (values.help || command==='help') return console.log(help);
+  if (!values.json && [undefined,'new','build','check','search','read','links','review'].includes(command))
+    await skills.offer();
+  if (!command) return console.log(help);
   const building = ['build','check'].includes(command);
   const root = path.resolve(values.dir || (building && args[0]) || '.');
+  if (values.pr!==undefined && command!=='search') throw Error('Use --pr with search');
+  if (command==='meta') return console.log(JSON.stringify(require('../lib/meta')(root,args[0],values)));
+  if (values.set!==undefined || values.suggest || values['add-pr']) throw Error('Use --set, --add-pr or --suggest with meta');
+  if (command==='skills') {
+    if (args.length!==1 || args[0]!=='install') throw Error('Use shelf skills install [--dir PATH]');
+    const result=skills.install(values.dir?root:undefined);
+    return console.log(values.json?JSON.stringify(result):skills.summary(result));
+  }
   if (command==='new') {
     require('../lib/new')(root,args[0],values.title);
     return console.log(`Created ${args[0]}. Replace the examples and fill in shelf-metadata.`);
@@ -36,9 +53,16 @@ function run() {
     const {docs,edges} = build(root,command==='check');
     return console.log(`${docs.length} reports · ${docs.flatMap(d=>d.findings).length} findings · ${edges.length} connections · ${path.join(root,'shelf.html')}`);
   }
-  if (!['search','read','links'].includes(command)) throw Error(help);
+  if (!['search','read','links','review'].includes(command)) throw Error(help);
   const catalog = load(root), {docs,edges} = catalog;
   const output = (data,text)=>console.log(values.json ? JSON.stringify(data,null,2) : text);
+  const today=new Date().toISOString().slice(0,10);
+  if (command==='review') {
+    const due=docs.filter(d=>d.reviewAfter && d.reviewAfter<=today)
+      .map(({path,title,reviewAfter,supersededBy})=>({path,title,reviewAfter,supersededBy}))
+      .sort((a,b)=>a.reviewAfter.localeCompare(b.reviewAfter));
+    return output(due,due.map(d=>`${d.reviewAfter} · ${d.path} · ${d.title}`).join('\n')||'No scheduled reviews due');
+  }
   if (command==='search') {
     const limit = Number(values.limit || 10);
     if (!Number.isSafeInteger(limit) || limit<1) throw Error('Use a positive integer limit');
@@ -46,6 +70,9 @@ function run() {
     const results = rows.slice(0,limit).map(({i,...r})=>r);
     return output({total:rows.length,results},results.map(r=>[
       `${r.title} · ${r.path}${r.suggested?' (suggested)':''}`,
+      ...r.tags.filter(t=>t.startsWith('pr:')).map(t=>`  ${t} · https://github.com/${t.slice(3).replace('#','/pull/')}`),
+      ...(r.supersededBy?[`  Superseded by ${r.supersededBy.join(', ')}`]:[]),
+      ...(r.reviewAfter && r.reviewAfter<=today?[`  Review due ${r.reviewAfter}`]:[]),
       ...r.findings.map(f=>`  ${f.outcome} #${f.section}: ${f.claim}`),
       ...(r.passage?.snippet ? [`  ${r.passage.snippet}`] : [])
     ].join('\n')).join('\n\n')||'No matches');
@@ -65,4 +92,4 @@ function run() {
     (s.heading?`## ${s.heading}\n`:'')+s.text)].join('\n\n'));
 }
 
-try { run(); } catch (e) { console.error(`shelf: ${e.message}`); process.exitCode = 1; }
+run().catch(e=>{console.error(`shelf: ${e.message}`); process.exitCode = 1;});

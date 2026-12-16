@@ -235,6 +235,7 @@ footer { margin-top: 56px; font-size: 14px; color: var(--muted); }
 <h1>TOPIC</h1>
 <p class="sub">PROJECT · YYYY-MM-DD</p>
 
+<!-- shelf:sections -->
 <h2 id="s1" data-summary="One sentence stating the claim this section establishes; shown in the ToC on hover.">1 · Concise claim</h2>
 <p>Up to three sentences that tell the reader what to look at in the figure below.</p>
 
@@ -283,6 +284,7 @@ footer { margin-top: 56px; font-size: 14px; color: var(--muted); }
 </dl>
 
 <footer>Generated from WORKTREE@SHA on YYYY-MM-DD.</footer>
+<!-- /shelf:sections -->
 </main>
 </div>
 <div id="tip"></div>
@@ -462,6 +464,7 @@ function lineChart(svg, series, { xlab = '', ylab = '', xfmt = v => v.toFixed(1)
   if (lg) lg.innerHTML = series.map(sr => `<span>${swatchSvg(sr)}${sr.name}</span>`).join('');
 }
 
+/* shelf:plot */
 /* demo figure: slider + presets bound to real arms */
 function renderDemo() {
   const a = +$('#aRange').value; $('#aVal').textContent = a.toFixed(3);
@@ -477,6 +480,7 @@ $('#aRange').oninput = renderDemo;
 $$('#fig-demo .presets button').forEach(b => b.onclick = () => { $('#aRange').value = b.dataset.a; renderDemo(); });
 window.addEventListener('themechange', renderDemo);
 renderDemo();
+/* /shelf:plot */
 
 /* code panes: <div class="codepane" data-lang data-path data-rev> with script.before / script.after
    (only script.after, or no class → plain highlighted pane). Toggle split / unified; long unchanged runs fold. */

@@ -1,50 +1,93 @@
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SHELF</title>
 <link rel="icon" href="data:,">
+<script>document.documentElement.dataset.theme=localStorage.getItem('docs-theme')||'dark';</script>
 <!-- style -->
 </head>
 <body>
-<main>
-  <header class="row">
-    <div class="brand"><svg width="28" height="26" viewBox="0 0 28 26" stroke="currentColor" stroke-width="3" fill="none" aria-hidden="true"><path d="M3 3v17m6-14v14m6-18v18m4-16 6 15M0 24h28"/></svg>SHELF</div>
-    <span id="name"></span>
-    <button id="theme">Light</button>
+<div class="layout">
+  <div id="veil"></div>
+  <aside id="drawer">
+    <div class="row spread brand">
+      <a href="shelf.html"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M3 4v16m5-16v16m5-16v16m3-15 5 15"/></svg>SHELF</a>
+      <button id="dismiss" aria-label="Close projects">✕</button>
+    </div>
+    <nav id="projects" aria-label="Projects"></nav>
+  </aside>
+  <main>
+  <header class="row spread">
+    <div class="row"><button id="menu" aria-controls="drawer" aria-expanded="false">☰ Projects</button><h1 id="name">Research library</h1></div>
+    <div class="row"><button id="graph" aria-haspopup="dialog">Explore graph ↗</button><button id="theme">Light</button></div>
   </header>
-  <section class="row search">
-    <input type="search" aria-label="Search reports" id="q" placeholder="Search a question, idea or file…" autocomplete="off">
-    <button id="graph" aria-haspopup="dialog">Explore graph ↗</button>
-  </section>
-  <div class="row filters">
+  <div class="search">
+    <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" aria-label="Search reports" id="q" placeholder="Search by idea, method or filename…" autocomplete="off" spellcheck="false"><kbd>/</kbd>
+  </div>
+  <div class="row examples" id="examples"></div>
+  <div class="row controls">
+    <button id="week" aria-pressed="false">Last 7 days</button>
+    <select id="period" aria-label="Report month"><option value="">All months</option><option value="week">Past week</option></select>
     <select id="outcome" aria-label="Finding outcome">
       <option value="">All outcomes</option><option value="positive">Positive</option>
       <option value="negative">Negative</option><option value="inconclusive">Inconclusive</option>
+      <option value="na">N/A · Informational</option>
     </select>
     <select id="tag" aria-label="Tag"><option value="">All tags</option></select>
-    <select id="project" aria-label="Project"><option value="">All projects</option></select>
-    <select id="period" aria-label="Period"><option value="">All dates</option><option value="week">Last 7 days</option></select>
-    <button id="clear" hidden>Clear filters</button>
+    <select id="pr" aria-label="GitHub pull request"><option value="">All reports</option><option value="any">With GitHub PRs</option></select>
+    <select id="sort" aria-label="Sort by"><option value="">Best match</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
   </div>
-  <p id="count" role="status">Opening library…</p>
+  <div class="row spread" id="summary">
+    <strong id="count" role="status">Opening library…</strong>
+    <button id="clear" class="subtle" hidden>Clear filters</button>
+  </div>
   <div id="results"></div>
   <button id="more" hidden>Show more</button>
-  <footer>Press / to search · Quote a phrase for exact matches · Outcomes are reported by authors, not inferred.</footer>
-</main>
+  <footer><details><summary>About the index</summary>
+    <p>Search has:pr, pr:42, owner/repo#42 or a GitHub pull request URL. Click a PR tag to filter or its arrow to open GitHub.</p>
+    <p>Press / to search titles, paths, headings and text excerpts in this browser. Double quotes require a matching phrase. The last seven days include today.</p>
+    <p>Authors label individual findings. Use the graph to follow report links, or switch on suggested links to explore similarities.</p>
+  </details></footer>
+  </main>
+</div>
 <dialog aria-labelledby="graph-heading" id="map">
-  <div class="row top"><strong id="graph-heading">Idea graph</strong>
-    <label><input id="similar" type="checkbox"> Suggested links</label>
+  <div class="row top">
+    <strong id="graph-heading">Idea graph</strong>
+    <span id="graph-stats" role="status"></span>
+    <select id="focus" aria-label="Locate a report"></select>
     <button id="close" autofocus>Close ✕</button>
   </div>
   <div class="workspace">
     <div class="plot">
-      <svg id="network" viewBox="0 0 720 550" role="group" aria-label="Report connections"></svg>
-      <div class="row tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Reset</button></div>
+      <svg id="network" role="group" aria-label="Report map">
+        <g id="world"><g id="regions"></g><g id="edges"></g><g id="dots"></g></g>
+        <g id="labels" aria-hidden="true"></g>
+      </svg>
+      <div id="empty" hidden>Check a project to show its reports.</div>
+      <div class="row tools">
+        <button id="minus" aria-label="Zoom out">−</button>
+        <button id="plus" aria-label="Zoom in">+</button>
+        <button id="fit">Fit selected</button>
+        <button id="reset-map" title="Show the full map">Reset view</button>
+        <span id="zoom"></span>
+      </div>
     </div>
-    <aside><select id="focus" aria-label="Focus report"></select><div id="info"></div></aside>
+    <aside>
+      <div id="info" hidden></div>
+      <div class="row project-tools">
+        <strong>Projects</strong>
+        <button class="subtle" id="all">All</button>
+        <button class="subtle" id="none">None</button>
+      </div>
+      <div id="choices" role="group" aria-label="Visible projects"></div>
+    </aside>
   </div>
-  <div class="legend" id="legend"></div>
+  <div class="legend row spread">
+    <span>Drag to pan · Scroll or pinch for more labels · Select a dot to trace its links</span>
+    <label><input id="similar" type="checkbox"> Suggested links (dashed)</label>
+  </div>
 </dialog>
 <!-- catalog -->
 <!-- scripts -->

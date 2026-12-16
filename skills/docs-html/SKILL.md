@@ -27,8 +27,15 @@ Start from `shelf new <project>/<topic>-YYYY-MM-DD.html --title "..."` in the li
 ```
 
 - Record each finding separately. A faster implementation can still fail its memory budget. Cite a visible `h2`–`h4` ID, without `#`, for each claim, including the relevant comparison and units.
-- Use `positive` when the evidence supports the stated objective, `negative` when it does not, and `inconclusive` when the comparison cannot resolve the question. Leave proposals and unassessed claims unmarked. Do not label a failed job a negative scientific result.
+- Use `positive` when the evidence supports the stated objective, `negative` when it does not, and `inconclusive` when an actual comparison cannot resolve the question. For explainers, proposals and reference material use `"findings":[]` (N/A), **not** a topic tag or an inconclusive result. Omit the field if not yet classified. Do not label a failed job a negative scientific result.
 - Use stable tags across reports. Link to prior work with paths relative to this report. Choose `builds-on`, `tests`, `supports`, `contradicts`, `supersedes` or `related` deliberately. A shared topic does not imply agreement. Ordinary links also appear in the graph.
+- Attach each GitHub pull request the report documents or tests as `pr:owner/repo#number` in `tags`. Use the PR's base repository. For an existing page use `shelf meta path.html --add-pr URL`. Don't infer attachments from branch names or incidental links.
+
+### Maintain the graph without rereading HTML
+
+1. After writing headings, run `shelf meta runs/new.html --suggest` for the live metadata, section IDs and up to five **relative** candidate paths from the last build. Omit `--suggest` without a snapshot. Check the relevant evidence with `shelf read` (library-relative path) before linking. Don't convert similarity into evidence.
+2. `shelf meta runs/new.html --set '{"related":[{"path":"old.html","relation":"supersedes"}],"reviewAfter":"2027-01-15"}'` replaces just the named fields. Arrays replace in full: keep existing valid entries. Mark `supersedes` on the **new** page only when it replaces the old conclusion. A changed condition or failed replication is not automatically a replacement.
+3. Schedule `reviewAfter` only for a real reason to revisit. On `shelf review --json`, check affected evidence, fix the visible report first, then update its metadata. Set a new date or clear with `{"reviewAfter":""}`. Never silently flip a historical result. Batch edits, then rebuild and check once.
 
 ## Keep the reading path short
 

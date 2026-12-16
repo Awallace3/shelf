@@ -6,7 +6,7 @@
 
 SHELF makes a static `shelf.html` alongside your reports. Open it in a modern browser or use the CLI to query that same snapshot. No database, hosted search service, API key or model download. Existing HTML works without a migration. Remove SHELF and the reports are still HTML.
 
-![Six linked experiments with the negative result from the cold-cache replay selected in the idea graph](docs/idea-graph.png)
+![Six reports in three color-coded project regions on the idea graph](docs/idea-graph.png)
 
 ## Try the alpha
 
@@ -25,7 +25,23 @@ node bin/shelf.js links --dir examples cache.html
 
 The demo is **synthetic**. The unbounded cache cut latency from 120 to 72 ms but used 144 MB against a 96 MB budget. Pick **Negative** to see the memory regression, **Positive** to see the speedup. Select **Connections** to follow the bounded-cache experiment and its follow-ups.
 
+![Project navigation, search and finding filters in SHELF](docs/library.png)
+
+Choose a project on the left or open **Projects** on a phone. Counts reflect the current search and filters. Click a finding to jump to its figure. Hover or tap the bars for exact values, open **Data** for the table, or download a PNG. On the unbounded cache report, click **L12** to inspect the code change without leaving the report.
+
 To use `shelf` from anywhere, run `npm link` in this checkout, or `npm pack` and install the resulting tarball with `npm install -g /path/to/file.tgz`. Neither publishes to the registry.
+
+### Optional agent skills
+
+For a setup prompt **during installation**, use `npm install -g --foreground-scripts /path/to/file.tgz`. If npm runs scripts in the background or disables them, run `shelf` after installing. SHELF asks once in an interactive terminal:
+
+```text
+SHELF: Install agent skills (docs-html, shelf-search) in …/.agents/skills? [y/N]
+```
+
+`y` installs the authoring and search skills for your user. Enter or `n` skips both. Existing skill folders and symlinks are never overwritten. The choice is remembered under `$XDG_CONFIG_HOME/shelf` (default `~/.config/shelf`). CI, pipes, `--json` and `meta` never prompt. Set `SHELF_NO_PROMPT=1` to suppress the question.
+
+To opt in later, run `shelf skills install`. For agents that use a different skills directory, use `shelf skills install --dir ~/.claude/skills` or another destination. These commands copy the missing folders without asking again.
 
 ## Use your own reports
 
@@ -58,6 +74,30 @@ Optional `shelf.config.json` in the chosen folder:
 
 Exclusions are exact relative paths with `/` separators, not globs. Keep `shelf.html` and the reports in the same directory structure when sharing. A web server is optional.
 
+## Attach GitHub pull requests
+
+Attach one or more PRs to any report without replacing its other tags:
+
+```sh
+shelf meta runs/trial.html --add-pr https://github.com/owner/repo/pull/42
+shelf build
+shelf search --pr any
+shelf search --pr 'owner/repo#42' --tag memory
+shelf search 'has:pr latency'
+```
+
+Repeat `--add-pr` for multiple PRs. It also accepts `owner/repo#42`.
+The portable representation is `"tags":["memory","pr:owner/repo#42"]`
+inside `script#shelf-metadata`. Use the base repository of each PR, not
+the head branch. PR identity is case-insensitive and includes the owner
+to distinguish forks. Validation is local: SHELF neither infers attachments
+from citations nor contacts GitHub to check existence or status.
+
+Select **With GitHub PRs** or type `has:pr` in the search box. Paste a
+PR URL, type `pr:42` across repositories, or use `pr:owner/repo#42` for
+an exact match. The same syntax works in `shelf search`; `--tag` also
+accepts the full tag. Click a PR label to filter, or ↗ to open GitHub.
+
 ## Record findings, not a verdict
 
 Add this optional data block to a report. `shelf new` already provides one. Use each section’s actual `id` and keep the supporting evidence visible in the report.
@@ -81,20 +121,41 @@ Add this optional data block to a report. `shelf new` already provides one. Use 
 <p>144 MB peak against the predeclared 96 MB budget.</p>
 ```
 
-- Use `positive`, `negative` or `inconclusive` against a stated question or target. A report can contribute to all three. SHELF never guesses polarity from prose. Unannotated pages appear in ordinary search but not outcome filters.
+- Use `positive`, `negative` or `inconclusive` against a stated question or target. A report can contribute to all three. SHELF never guesses polarity from prose.
+- For an explainer or reference, `"findings":[]` means **N/A**. Find these pages with **N/A · Informational** or `shelf search --outcome na`. No badge appears on the card. Omit `findings` for unclassified material: it stays searchable but matches no outcome filter. Don't add `N/A` to `tags`.
 - `--outcome` narrows the search to matching findings, the report identity and those findings' sections. `--project` and `--tag` filter reports. Results are grouped by report. A finding links to its evidence, not the top of the file.
 - Dates use `created`, then `YYYY-MM-DD` in the filename, then file modification time. An absent project defaults to the top-level folder or General.
 - `related[].path` is relative to the source report. Use `builds-on`, `tests`, `supports`, `contradicts`, `supersedes` or `related`. Paths must resolve to indexed reports. Normal relative HTML links also create edges. An explicit relation takes precedence over a plain link to the same report.
 
 ## Follow the idea graph
 
-Select **Explore graph** for the current results, or **Connections** beside a report. Select a node to see its findings, follow incoming or outgoing links, or open the evidence. Drag the background to pan, use +/− to zoom. The graph shows at most 100 nodes at once, prioritizing the selected report and its neighbors; direct neighbors can come from outside the filters.
+**Explore graph** draws one dot per matching report. Search, date, tag, PR and outcome filters still apply. The graph starts with the sidebar project checked, or all projects if you haven't selected one. **Connections** takes you straight to a report.
 
-Solid lines come from links and authored relationships. **Suggested links** adds dashed text-similarity edges. They are leads, not endorsements or evidence. Colors describe the report as a whole, including mixed outcomes.
+- Check projects to compare them. Dots, regions and checkboxes share a project color. **None** clears the selection so you can pick a few from a long list. **Fit selected** frames those regions. The target beside a project zooms to it.
+- Drag to pan. Scroll, pinch or use +/− to reveal folder or collection names, then individual report titles. **Locate a report** jumps to a dot. **Reset view** returns to the full map without changing your checkboxes.
+- Select a dot to trace its connections, read findings or follow the arrows to neighboring reports. Click the background to clear the selection. Solid lines represent report links and authored relationships. **Suggested links** adds dashed text similarities, not evidence.
+
+SHELF lays out the full catalog once per page load. Toggling projects, highlighting reports or switching suggestions never rearranges the dots. Reopen the same graph to resume your view. A new catalog can change the layout. Positions group related material by project and folder; distance is not a similarity score.
+
+## Keep the library current
+
+Agents can inspect a live report without reading embedded charts, scripts or fonts into context. The command returns compact JSON with metadata and section IDs. `--suggest` searches the last snapshot using the current title, tags and headings for up to five candidate paths relative to this page. Verify the evidence before adding a link.
+
+```sh
+shelf meta runs/replay.html --suggest
+shelf meta runs/replay.html --set '{"related":[{"path":"baseline.html","relation":"tests"}],"reviewAfter":"2027-01-15"}'
+shelf build
+shelf check
+shelf review --json
+```
+
+`--set` updates only named metadata fields; arrays replace in full. It preserves the rest of the HTML, validates section IDs and link targets, and can insert a missing metadata block before an explicit `</head>`. Check the current arrays before editing. Batch edits, then rebuild once. `meta` works before the first build without `--suggest`.
+
+`reviewAfter` is optional. On that UTC date, the report gets a review notice and appears in `shelf review`. After verifying the evidence, reschedule or clear with `--set '{"reviewAfter":""}'`. A review date does **not** invalidate a result. When new work replaces an old conclusion, add a `supersedes` relation **from the new report to the old one**. After rebuilding, the earlier result points to its replacement in search and the graph without losing the original finding.
 
 ## Writing and retrieving with agents
 
-Give your agent the [authoring skill](skills/docs-html/SKILL.md) and [retrieval skill](skills/shelf-search/SKILL.md). Copy the entire relevant skill folder to your agent's skills directory; don't overwrite an existing skill of the same name.
+Use `shelf skills install` for the [authoring skill](skills/docs-html/SKILL.md) and [retrieval skill](skills/shelf-search/SKILL.md), or copy the folders manually.
 
 - `shelf new` embeds the interactive report template, KaTeX, fonts and highlighting. Replace its illustrative content and revision placeholders. Use `script#data` for charts and `script#shelf-metadata` for discovery.
 - Diffs are compact buttons by default. Direct line links open the same dialog, reveal folded context and highlight the decision. Escape closes it. Set `data-display="inline"` for walkthroughs or `data-display="dialog"` on a plain excerpt. See [code comparisons](skills/docs-html/code-diffs.md).
@@ -107,6 +168,8 @@ The parser extracts static headings, summaries and roughly 6,500 characters per 
 This alpha targets personal collections. The dense document similarity matrix costs quadratic memory and the eigendecomposition is cubic in the number of documents. Builds are full snapshots. Incremental updates, larger-scale retrieval, and richer history views are future work.
 
 ## Development
+
+The six standalone example reports are generated from `demo/reports.js` and the same `skills/docs-html/template.html` used by `shelf new`. Edit the source, not the rendered copies. `npm run demo` regenerates the reports and library; `npm test` also checks for stale examples.
 
 ```sh
 npm test
