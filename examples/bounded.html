@@ -352,7 +352,7 @@ const io = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) { $$('#tocNav a').forEach(a => a.classList.remove('active')); links[e.target.id]?.classList.add('active'); }
 }), { rootMargin: '0px 0px -75% 0px' });
 heads.forEach(h => io.observe(h));
-$('#menuBtn').onclick = e => { e.stopPropagation(); document.body.classList.toggle('toc-open'); };
+$('#menuBtn').onclick = e => { e.stopPropagation(); tip(); document.body.classList.toggle('toc-open'); };
 $('#tocNav').onclick = () => document.body.classList.remove('toc-open');
 document.addEventListener('click', e => { if (!e.target.closest('#toc')) document.body.classList.remove('toc-open'); });
 /* « collapses the docked sidebar to the hamburger (persisted); » in the open drawer docks it again */

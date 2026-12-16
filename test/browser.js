@@ -219,7 +219,10 @@ async function test() {
     }
     await page.goto(url+'/cache.html');
     await shot('report-phone');
+    await page.click('.chart rect');
+    await page.waitForSelector('#tip',{visible:true});
     await page.click('#menuBtn');
+    await page.waitForSelector('#tip',{hidden:true});
     await page.waitForFunction('Math.abs(document.querySelector("#toc").getBoundingClientRect().left)<1');
     await shot('report-drawer');
     await page.click('#tocNav a[href="#memory"]');

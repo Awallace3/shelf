@@ -40,7 +40,10 @@ test('hidden install defers to interactive use, default is no and explicit insta
   for (const options of [{tty:false},{env:{CI:'true'}},{env:{npm_config_global:'false'}}])
     assert.equal(run([],{hook:true,...options}).stderr,'');
   assert.equal(run(['--help']).stderr,'');
-  assert.equal(run(['search','--dir',path.join(__dirname,'../examples'),'--json']).stderr,'');
+  const reports=fs.mkdtempSync(path.join(os.tmpdir(),'shelf-empty-'));
+  t.after(()=>fs.rmSync(reports,{recursive:true,force:true}));
+  require('../lib/catalog').build(reports);
+  assert.equal(run(['search','--dir',reports,'--json']).stderr,'');
   assert.equal(run([],{tty:false}).stderr,'');
   assert.match(run([],{answer:''}).stderr,/Skipped/);
   assert.doesNotMatch(run([]).stderr,/Install agent skills/);
