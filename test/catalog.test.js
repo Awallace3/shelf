@@ -151,3 +151,30 @@ test('invalid patches never modify the file or follow symlinks',t=>{
   for (const f of ['alias.html','../cache.html','shelf.html']) assert.throws(()=>meta(root,f,{set:'{"tags":[]}'}));
   assert.deepEqual(fs.readFileSync(path.join(root,file)),original);
 });
+
+test('a watched rebuild matches a cold build after relationship removal and deletion',t=>{
+  const root=demo(t), cache=new Map();
+  const file=path.join(root,'replacement.html');
+  fs.writeFileSync(file,'<script id="shelf-metadata">{"related":[{"path":"cache.html","relation":"supersedes"}]}</script>');
+  const cold=build(root,false,cache);
+  assert.deepEqual(cold.docs.find(d=>d.path==='cache.html').supersededBy,['replacement.html']);
+  const previous=cache.get(path.join(root,'cache.html'));
+  fs.unlinkSync(file);
+  const next=build(root,false,cache);
+  assert.equal(cache.get(path.join(root,'cache.html')),previous);
+  assert(!cache.has(file));
+  assert.deepEqual(next,build(root,true));
+});
+
+test('large libraries use sparse neighbors and preserve literal and outcome constraints',t=>{
+  const root=tmp(t);
+  for (let i=0;i<513;i++) fs.writeFileSync(path.join(root,`report-${i}.html`),
+    `<title>Experiment ${i}</title><h2>Series${Math.floor(i/2)}</h2><p>${i===0?'unique run':'other'}</p>`);
+  build(root);
+  const catalog=load(root), model=library(catalog);
+  assert.equal(catalog.vectors,null);
+  assert.equal(catalog.docs[model.related(0)[0].j].path,'report-1.html');
+  assert(model.query({q:'unique'}).some(r=>r.path==='report-1.html' && r.suggested));
+  assert.equal(model.query({q:'"unique run"'}).length,1);
+  assert.equal(model.query({q:'unique',outcome:'negative'}).length,0);
+});

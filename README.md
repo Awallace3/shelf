@@ -208,7 +208,9 @@ Run `shelf skills install` to give your agent the `docs-html` skill for writing 
 
 The parser extracts static headings, summaries and roughly 6,500 characters per section without executing report scripts. Browser and CLI share weighted keyword scoring, optional synonyms and a local TF-IDF latent-space model (up to 48 dimensions). The strongest lexical matches seed semantic neighbors. Every quoted phrase is required; other words rank the matches. For example, `shelf search 'cache "peak memory"'` requires “peak memory” and favors cache reports. Outcome-restricted searches deliberately avoid transferring similarity between findings. JavaScript-only plots and embedded source are not text-searchable.
 
-This alpha targets personal collections. The dense document similarity matrix costs quadratic memory and the eigendecomposition is cubic in the number of documents. Builds are full snapshots. Incremental updates, larger-scale retrieval, and richer history views are future work.
+Up to 512 reports, SHELF builds a dense latent model. Above that threshold it uses sparse TF-IDF cosine similarity, skipping terms shared by more than 256 reports for similarity only. Lexical search still uses the full vocabulary. Neighbor rankings can change when crossing the threshold.
+
+`watch` keeps parsed reports in memory, keyed by file identity, size and change timestamps. An edit reparses changed files, then recomputes relationships, similarity and the complete portable snapshot. Standalone builds and checks always read from scratch. Run `npm run benchmark` from a checkout for synthetic cold build, one-edit rebuild, search and memory measurements at 100, 1,000 and 10,000 reports.
 
 ## Development
 

@@ -16,6 +16,7 @@
   "scripts": {
     "postinstall": "node lib/skills.js",
     "test": "node demo/render.js --check && node --test test/*.test.js",
+    "benchmark": "node test/benchmark.js",
     "demo": "node demo/render.js && node bin/shelf.js build examples",
     "test:browser": "node test/browser.js"
   },
