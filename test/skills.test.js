@@ -56,8 +56,28 @@ test('existing custom skills and symlinks are never overwritten',t=>{
   fs.symlinkSync(original,path.join(dir,'shelf-search'),'junction');
   const result=JSON.parse(run(['skills','install','--json']).stdout);
   assert.equal(result.skipped.length,2);
+  assert.deepEqual(JSON.parse(run(['skills','update','--json']).stdout).map(r=>r.state),['custom','custom']);
   assert.deepEqual(fs.readdirSync(original),['SKILL.md']);
   assert.equal(fs.readFileSync(path.join(original,'SKILL.md'),'utf8'),'custom');
   const other=path.join(dir,'elsewhere');
   assert.equal(JSON.parse(run(['skills','install','--dir',other,'--json']).stdout).installed.length,2);
+});
+
+test('managed upgrades preserve a backup and refuse local edits',t=>{
+  const {dir,run}=sandbox(t);
+  const rows=cmd=>JSON.parse(run(['skills',cmd,'--json']).stdout);
+  rows('install');
+  assert.deepEqual(rows('status').map(r=>r.state),['current','current']);
+  const target=path.join(dir,'shelf-search');
+  const file=path.join(target,'SKILL.md');
+  fs.writeFileSync(file,'previous');
+  assert.equal(rows('update')[1].state,'custom');
+  assert.equal(fs.readFileSync(file,'utf8'),'previous');
+  const digest=require('node:crypto').createHash('sha256').update('SKILL.md\0previous\0').digest('hex');
+  fs.writeFileSync(path.join(target,'.shelf-sha256'),digest);
+  assert.equal(rows('status')[1].state,'outdated');
+  const updated=rows('update')[1];
+  assert.equal(updated.state,'updated');
+  assert.equal(fs.readFileSync(path.join(updated.backup,'SKILL.md'),'utf8'),'previous');
+  assert.equal(rows('status')[1].state,'current');
 });

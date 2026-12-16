@@ -46,6 +46,17 @@ test('quoted phrases are mandatory even alongside other terms and filters',t=>{
   assert.deepEqual(model.query({q:'"peak memory" "144 MB"',outcome:'negative'}).map(r=>r.path),['cache.html']);
   assert.equal(model.query({q:'latency "72 ms"',outcome:'negative'}).length,0);
 });
+test('agents can inspect the schema, cite evidence and distinguish suggestions from links',t=>{
+  const root=demo(t);
+  assert.equal(cli(root,'schema').properties.schemaVersion.const,1);
+  assert.throws(()=>require('../lib/meta')(root,'cache.html',{set:'{"schemaVersion":2}'}),/schemaVersion/);
+  const {results}=cli(root,'search','"144 MB"','--context','--outcome','negative');
+  assert.equal(results[0].citation,'cache.html#memory');
+  assert.match(results[0].text,/144 MB/);
+  assert.equal(results[0].outcome,'negative');
+  const links=cli(root,'links','cache.html').flatMap(e=>[e.from,e.to]);
+  assert(cli(root,'links','cache.html','--suggest').every(r=>!links.includes(r.path)));
+});
 test('typed links supersede ordinary anchors; links also work without metadata',t=>{
   const root=demo(t), catalog=load(root);
   assert.equal(catalog.edges.length,7);

@@ -63,6 +63,8 @@ SHELF: Install agent skills (docs-html, shelf-search) in …/.agents/skills? [y/
 
 To opt in later, run `shelf skills install`. For agents that use a different skills directory, use `shelf skills install --dir ~/.claude/skills` or another destination. These commands copy the missing folders without asking again.
 
+After upgrading SHELF, run `shelf skills status` and then `shelf skills update` (use the same `--dir` for both). Only unmodified SHELF copies are upgraded. The command prints backup paths and skips custom folders and symlinks.
+
 ## Use your own reports
 
 ```sh
@@ -138,6 +140,8 @@ accepts the full tag. Click a PR label to filter, or ↗ to open GitHub.
 
 Add this optional data block to a report. `shelf new` already provides one. Use each section’s actual `id` and keep the supporting evidence visible in the report.
 
+`shelf schema` prints the metadata v1 JSON Schema (draft 2020-12). `schemaVersion` defaults to `1`. Use `shelf check` for document-level checks such as section targets, PR identities and relationships.
+
 ```html
 <script type="application/json" id="shelf-metadata">
 {
@@ -193,6 +197,8 @@ shelf review --json
 ## Writing and retrieving with agents
 
 Run `shelf skills install` to give your agent the `docs-html` skill for writing reports and the `shelf-search` skill for finding and citing results.
+
+`shelf search memory --context --json` returns one compact lead per matching report with a citation. Verify the cited section before relying on it. `shelf links cache.html --suggest` lists similar reports without an existing link in either direction. It never edits the report.
 
 - `shelf new` embeds the interactive report template, KaTeX, fonts and highlighting. Replace its illustrative content and revision placeholders. Use `script#data` for charts and `script#shelf-metadata` for discovery.
 - Diffs are compact buttons by default. Direct line links open the same dialog, reveal folded context and highlight the decision. Escape closes it. Set `data-display="inline"` for walkthroughs or `data-display="dialog"` on a plain excerpt. See [code comparisons](https://unpkg.com/@awallace3/shelf@alpha/skills/docs-html/code-diffs.md).

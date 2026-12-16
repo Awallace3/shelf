@@ -18,13 +18,15 @@ Usage: shelf <command> [arguments] [--dir DIR]
   build [DIR]                           Write shelf.html next to your reports
   check [DIR]                           Validate metadata, graph and freshness
   search [terms] [--outcome positive|negative|inconclusive|na]
-                 [--status due|superseded|current] [--relation TYPE]
+                 [--status due|superseded|current] [--relation TYPE] [--context]
                  [--tag TAG] [--pr any|OWNER/REPO#N] [--project NAME] [--limit N] [--json]
   read <file.html> [--section ID] [--json]
-  links <file.html> [--json]           Show incoming and outgoing links
+  links <file.html> [--suggest] [--json]  Show links or unlinked candidates
+  schema                                Print the v1 metadata JSON Schema
   meta <file.html> [--suggest] [--set JSON | --add-pr URL]  Inspect or patch live report metadata
   review [--json]                       List reports due for review
   skills install [--dir PATH]           Copy missing skills to ~/.agents/skills or PATH
+  skills status|update [--dir PATH]     Check or upgrade unmodified skills
 
 Search, read, links, review and candidate matches use the last build.
 Meta returns compact JSON. --set replaces only named fields (whole arrays); rebuild after edits.`;
@@ -34,10 +36,12 @@ async function run() {
     allowPositionals:true,options:{
       ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set','status','relation','port'].map(key=>[key,{type:'string'}])),
       'add-pr':{type:'string',multiple:true},
-      clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
+      context:{type:'boolean'},clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }
   });
   if (values.help || command==='help') return console.log(help);
+  if (command==='schema') return console.log(JSON.stringify(require('../lib/metadata-v1.schema.json'),null,2));
+  if (values.context && command!=='search') throw Error('Use --context with search');
   if (!values.json && [undefined,'new','build','check','search','read','links','review'].includes(command))
     await skills.offer();
   if (!command) return console.log(help);
@@ -46,7 +50,7 @@ async function run() {
   const root = path.resolve(values.dir || ((building || (workspace && command!=='export')) && args[0]) || '.');
   if (values.pr!==undefined && command!=='search') throw Error('Use --pr with search');
   if (command==='meta') return console.log(JSON.stringify(require('../lib/meta')(root,args[0],values)));
-  if (values.set!==undefined || values.suggest || values['add-pr']) throw Error('Use --set, --add-pr or --suggest with meta');
+  if (values.set!==undefined || (values.suggest && command!=='links') || values['add-pr']) throw Error('Use --set or --add-pr with meta and --suggest with meta or links');
   if (workspace) {
     const {init,watch,serve,doctor,exportLibrary}=require('../lib/workspace');
     if (command==='init') {
@@ -69,6 +73,12 @@ async function run() {
     return console.log(values.json?JSON.stringify(issues):issues.map(i=>`${i.severity}: ${i.file}: ${i.message}`).join('\n')||'No issues');
   }
   if (command==='skills') {
+    if (args.length===1 && ['status','update'].includes(args[0])) {
+      const rows=skills.status(values.dir?root:undefined,args[0]==='update');
+      const lines=rows.map(r=>`${r.name}: ${r.state}${r.backup?' (backup: '+r.backup+')':''}`);
+      if (rows.some(r=>r.state==='outdated')) lines.push('Run shelf skills update with the same --dir to upgrade.');
+      return console.log(values.json?JSON.stringify(rows):lines.join('\n'));
+    }
     if (args.length!==1 || args[0]!=='install') throw Error('Use shelf skills install [--dir PATH]');
     const result=skills.install(values.dir?root:undefined);
     return console.log(values.json?JSON.stringify(result):skills.summary(result));
@@ -96,6 +106,19 @@ async function run() {
     if (!Number.isSafeInteger(limit) || limit<1) throw Error('Use a positive integer limit');
     const rows = library(catalog).query({...values,q:args.join(' ')});
     const results = rows.slice(0,limit).map(({i,...r})=>r);
+    if (values.context) {
+      const evidence=results.map(r=>{
+        const f=r.findings.find(f=>f.section===r.passage?.id) || (!r.passage && r.findings[0]);
+        const id=r.passage?.id || f?.section;
+        return {citation:r.path.split('/').map(encodeURIComponent).join('/')+(id?'#'+encodeURIComponent(id):''),
+          title:r.title,outcome:f?.outcome,text:r.passage?.snippet||f?.claim||r.passage?.label||r.title,
+          suggested:r.suggested,supersededBy:r.supersededBy,reviewAfter:r.reviewAfter};
+      });
+      return output({total:rows.length,results:evidence},evidence.map(e=>
+        `[${e.citation}] ${e.suggested?'Suggested · ':''}${e.outcome?e.outcome+': ':''}${e.text}`+
+        (e.supersededBy?` (superseded by ${e.supersededBy.join(', ')})`:'')+
+        (e.reviewAfter<=today?` (review due ${e.reviewAfter})`:'')).join('\n')||'No matches');
+    }
     return output({total:rows.length,results},results.map(r=>[
       `${r.title} · ${r.path}${r.suggested?' (suggested)':''}`,
       ...r.tags.filter(t=>t.startsWith('pr:')).map(t=>`  ${t} · https://github.com/${t.slice(3).replace('#','/pull/')}`),
@@ -108,6 +131,12 @@ async function run() {
   const i = docs.findIndex(d=>d.path===args[0]), doc = docs[i];
   if (!doc) throw Error('Report not indexed. Use a path returned by shelf search.');
   if (command==='links') {
+    if (values.suggest) {
+      const linked=new Set(edges.filter(e=>e.from===i||e.to===i).map(e=>e.from===i?e.to:e.from));
+      const candidates=library(catalog).related(i).filter(({j})=>!linked.has(j))
+        .map(({j,score})=>({path:docs[j].path,title:docs[j].title,score}));
+      return output(candidates,candidates.map(r=>`Suggested: ${r.path} · ${r.title}`).join('\n')||'No suggestions');
+    }
     const links = edges.filter(e=>e.from===i || e.to===i).map(e=>({
       from:docs[e.from].path,relation:e.relation,to:docs[e.to].path
     }));
