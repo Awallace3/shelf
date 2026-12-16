@@ -2,12 +2,17 @@
   "name": "@awallace3/shelf",
   "version": "0.1.0-alpha.1",
   "description": "Searchable HTML, Embedded & Local-First: an experiment library for humans and agents",
-  "license": "UNLICENSED",
-  "private": true,
-  "repository": "github:Awallace3/shelf",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/Awallace3/shelf.git" },
   "engines": { "node": ">=22.12" },
   "bin": { "shelf": "bin/shelf.js" },
-  "files": ["bin/", "lib/", "web/", "skills/", "examples/"],
+  "files": [
+    "bin/", "lib/", "web/", "skills/",
+    "docs/idea-graph.png", "docs/library.png",
+    "examples/baseline.html", "examples/bounded.html", "examples/cache.html",
+    "examples/idle.html", "examples/prefetch.html", "examples/replay.html",
+    "examples/shelf.config.json"
+  ],
   "scripts": {
     "postinstall": "node lib/skills.js",
     "test": "node demo/render.js --check && node --test test/*.test.js",
