@@ -7,9 +7,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TOPIC · YYYY-MM-DD</title>
 <script>/* before paint: persisted theme (dark when unset); ToC is a drawer when narrow or collapsed */
-document.documentElement.dataset.theme = localStorage.getItem('docs-theme') || 'dark';
+const prefs = new Map();
+function preference(key,value) {
+  if (value!==undefined) prefs.set(key,value);
+  try {
+    if (value!==undefined) localStorage.setItem(key,value);
+    if (!prefs.has(key)) return localStorage.getItem(key);
+  } catch {}
+  return prefs.get(key);
+}
+document.documentElement.dataset.theme = preference('docs-theme') || 'dark';
 const narrowMq = matchMedia('(max-width: 900px)');
-const syncToc = () => document.documentElement.classList.toggle('drawer', narrowMq.matches || localStorage.getItem('docs-toc') === 'collapsed');
+const syncToc = () => document.documentElement.classList.toggle('drawer', narrowMq.matches || preference('docs-toc') === 'collapsed');
 syncToc();</script>
 <!-- shelf:assets -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -297,7 +306,7 @@ const DATA = JSON.parse($('#data').textContent);
 
 /* theme */
 function applyTheme(t) {
-  document.documentElement.dataset.theme = t; localStorage.setItem('docs-theme', t);
+  document.documentElement.dataset.theme = t; preference('docs-theme', t);
   const d = $('#hljs-dark'), l = $('#hljs-light'); if (d && l) { d.disabled = t !== 'dark'; l.disabled = t === 'dark'; }
   window.dispatchEvent(new Event('themechange'));
 }
@@ -316,10 +325,10 @@ $('#menuBtn').onclick = e => { e.stopPropagation(); document.body.classList.togg
 $('#tocNav').onclick = () => document.body.classList.remove('toc-open');
 document.addEventListener('click', e => { if (!e.target.closest('#toc')) document.body.classList.remove('toc-open'); });
 /* « collapses the docked sidebar to the hamburger (persisted); » in the open drawer docks it again */
-const pinLabel = () => { const c = localStorage.getItem('docs-toc') === 'collapsed';
+const pinLabel = () => { const c = preference('docs-toc') === 'collapsed';
   $('#tocPin').textContent = c ? '»' : '«'; $('#tocPin').title = c ? 'Dock sidebar' : 'Collapse to ☰ Contents'; };
 $('#tocPin').onclick = () => {
-  localStorage.setItem('docs-toc', localStorage.getItem('docs-toc') === 'collapsed' ? 'docked' : 'collapsed');
+  preference('docs-toc', preference('docs-toc') === 'collapsed' ? 'docked' : 'collapsed');
   document.body.classList.remove('toc-open'); syncToc(); pinLabel(); window.dispatchEvent(new Event('resize'));
 };
 narrowMq.addEventListener('change', () => { syncToc(); window.dispatchEvent(new Event('resize')); });

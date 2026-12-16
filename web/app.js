@@ -42,10 +42,10 @@ async function start() {
     document.documentElement.dataset.theme=light?'light':'dark';
     $('theme').textContent=light?'Dark':'Light';
   }
-  theme(localStorage.getItem('docs-theme')==='light');
+  theme(document.documentElement.dataset.theme==='light');
   $('theme').onclick=()=>{
-    localStorage.setItem('docs-theme',$('theme').textContent.toLowerCase());
     theme($('theme').textContent==='Light');
+    try { localStorage.setItem('docs-theme',document.documentElement.dataset.theme); } catch {}
   };
   const fields=['q','outcome','tag','pr','period','sort'];
   const params=new URLSearchParams(location.hash.slice(1));
@@ -97,11 +97,11 @@ async function start() {
   if (tags.length) $('examples').append('Try',...tags.slice(0,3).map(t=>button(t,()=>{
     reset(); $('q').value=t; refresh();
   },'subtle')));
-  let matches=[], graphIds=[], limit=24, openMap;
+  let matches=[], graphRows=[], limit=24, openMap;
   function graph(focus) {
     $('map').showModal();
     openMap ||= createMap(catalog,model);
-    openMap(graphIds,project,focus);
+    openMap(graphRows,project,focus);
   }
   function card(r) {
     const item=el('article'), meta=el('div','','row meta');
@@ -158,7 +158,7 @@ async function start() {
     const rows=model.query({...filter,project:''}).filter(r=>!filter.period || (filter.period==='week'
       ? r.created>=earliest && r.created<=today : r.created.startsWith(filter.period)));
     projects(rows);
-    graphIds=rows.map(r=>r.i);
+    graphRows=rows;
     matches=rows.filter(r=>!project || project===r.project);
     $('week').setAttribute('aria-pressed',filter.period==='week');
     $('sort').options[0].textContent=filter.q?'Best match':'Newest first';

@@ -9,7 +9,7 @@ const skills = require('../lib/skills');
 const help = `SHELF · Searchable HTML, Embedded & Local-First
 Usage: shelf <command> [arguments] [--dir DIR]
 
-  new <file.html> [--title TITLE]       Create an offline report starter
+  new <file.html> [--title TITLE] [--clean]  Create a starter with or without examples
   build [DIR]                           Write shelf.html next to your reports
   check [DIR]                           Validate metadata, graph and freshness
   search [terms] [--outcome positive|negative|inconclusive|na]
@@ -28,7 +28,7 @@ async function run() {
     allowPositionals:true,options:{
       ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set'].map(key=>[key,{type:'string'}])),
       'add-pr':{type:'string',multiple:true},
-      json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
+      clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }
   });
   if (values.help || command==='help') return console.log(help);
@@ -46,8 +46,8 @@ async function run() {
     return console.log(values.json?JSON.stringify(result):skills.summary(result));
   }
   if (command==='new') {
-    require('../lib/new')(root,args[0],values.title);
-    return console.log(`Created ${args[0]}. Replace the examples and fill in shelf-metadata.`);
+    require('../lib/new')(root,args[0],values.title,values);
+    return console.log(`Created ${args[0]}. ${values.clean?'Add results':'Replace the examples'} and fill in shelf-metadata.`);
   }
   if (building) {
     const {docs,edges} = build(root,command==='check');

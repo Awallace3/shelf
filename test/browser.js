@@ -22,6 +22,7 @@ async function test() {
     fs.cpSync(path.join(__dirname,'../examples'),temp,{recursive:true});
     const demo=build(temp);
     create(temp,'trial.html');
+    create(temp,'clean.html','A new study',{clean:true});
     const read=file=>fs.readFileSync(path.join(temp,file),'utf8');
     files.set('/',read('shelf.html'));
     files.set('/shelf.html',read('shelf.html'));
@@ -35,6 +36,7 @@ async function test() {
     files.set('/archive',read('archive/shelf.html'));
     for (const doc of demo.docs) files.set('/'+doc.path,read(doc.path));
     files.set('/trial',read('trial.html'));
+    files.set('/clean',read('clean.html'));
     const context=Array.from({length:20},(_,i)=>`# line ${i+1}`).join('\n')+'\n';
     files.set('/fold',read('trial.html').replaceAll('>def f(x',`>${context}def f(x`).replace('data-hl="11"','data-hl="31"'));
     files.set('/inline',read('trial.html').replace('id="pane-demo"','id="pane-demo" data-display="inline"'));
@@ -83,6 +85,9 @@ async function test() {
     await page.click('#graph');
     assert.equal(await page.$$eval('#focus option',els=>els.length),4);
     assert.equal(await dots(),3);
+    await page.select('#focus',String(demo.docs.findIndex(d=>d.path==='cache.html')));
+    assert(await page.$('#info .negative'));
+    assert.equal(await page.$('#info .positive'),null);
     await page.keyboard.press('Escape');
     await page.click('#clear');
     await page.click('#theme');
@@ -235,6 +240,16 @@ async function test() {
     await page.waitForSelector('.codepane.expanded');
     await page.keyboard.press('Escape');
     assert.equal(await page.$('.codepane.expanded'),null);
+    await page.evaluateOnNewDocument(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Blocked','SecurityError');}}));
+    await page.goto(url);
+    await page.waitForSelector('article');
+    await page.click('#theme');
+    assert.equal(await page.$eval('html',n=>n.dataset.theme),'light');
+    await page.goto(url+'/clean');
+    await page.waitForSelector('#tocNav a[href="#results"]');
+    assert.equal(await page.$('.fig,.codepane'),null);
+    await page.click('#themeBtn');
+    assert.equal(await page.$eval('html',n=>n.dataset.theme),'light');
     assert.deepEqual(errors,[]);
     console.log('Library, graph, offline math, modal, folded line and inline checks passed.');
   } finally {

@@ -39,6 +39,13 @@ test('a mixed trial contributes only matching evidence to each filtered query',t
   assert.match(cli(root,'read','cache.html','--section','memory').sections[0].text,/144 MB/);
   assert.equal(cli(root,'links','cache.html').length,3);
 });
+test('quoted phrases are mandatory even alongside other terms and filters',t=>{
+  const model=library(load(demo(t)));
+  assert.equal(model.query({q:'cache "nonexistent phrase"'}).length,0);
+  assert.equal(model.query({q:'cache "peak memory"'}).length,3);
+  assert.deepEqual(model.query({q:'"peak memory" "144 MB"',outcome:'negative'}).map(r=>r.path),['cache.html']);
+  assert.equal(model.query({q:'latency "72 ms"',outcome:'negative'}).length,0);
+});
 test('typed links supersede ordinary anchors; links also work without metadata',t=>{
   const root=demo(t), catalog=load(root);
   assert.equal(catalog.edges.length,7);

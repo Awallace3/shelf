@@ -114,7 +114,7 @@ function createMap({docs,edges},model) {
     top.lastChild.setAttribute('aria-label','Clear selection');
     info.append(tint(top,point.project),link(doc,doc.title),el('div',doc.created,'muted'));
     notices(info,doc);
-    for (const f of doc.findings) info.append(finding(doc,f));
+    for (const f of eligible.get(focus).findings) info.append(finding(doc,f));
     const connections=lines.filter(e=>e.from===focus || e.to===focus);
     info.append(el('p',connections.length?'Links · arrows follow the author':'No links in this selection.'));
     for (const e of connections) {
@@ -279,17 +279,17 @@ function createMap({docs,edges},model) {
     view();
   }
   new ResizeObserver(resize).observe(svg);
-  return (ids,project,initial)=>{
-    const scope=JSON.stringify([project,ids]);
+  return (rows,project,initial)=>{
+    eligible=new Map(rows.map(r=>[r.i,r]));
+    const scope=JSON.stringify([project,[...eligible.keys()]]);
     if (key!==scope) {
       key=scope;
-      eligible=new Set(ids);
       options(project);
       focus=undefined;
       lastFit=Math.min(6,fitScale(allBounds));
       paint();
       fit(mapBounds(regions));
-    } else resize();
+    } else { describe(); resize(); }
     if (initial!==undefined) {
       const input=checks.get(points[initial].project);
       if (!input.checked) { input.checked=true; paint(); }
