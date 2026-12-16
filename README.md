@@ -155,7 +155,8 @@ Add this optional data block to a report. `shelf new` already provides one. Use 
 
 - Check projects to compare them. Dots, regions and checkboxes share a project color. **None** clears the selection so you can pick a few from a long list. **Fit selected** frames those regions. The target beside a project zooms to it.
 - Drag to pan. Scroll, pinch or use +/− to reveal folder or collection names, then individual report titles. **Locate a report** jumps to a dot. **Reset view** returns to the full map without changing your checkboxes.
-- Select a dot to trace its connections, read findings or follow the arrows to neighboring reports. Click the background to clear the selection. Solid lines represent report links and authored relationships. **Suggested links** adds dashed text similarities, not evidence.
+- Select a dot to trace its connections, read findings or follow the arrows to neighboring reports. Click the background to clear the selection. By default the map shows report links and authored relationships. **Suggested links** adds short-dashed text similarities, not evidence.
+- **Find within graph** narrows titles, paths, projects, tags and matching claims. Choose a link type to isolate those edges. Green lines show support and red long dashes show contradictions. **Timeline** lists visible reports oldest first with their outgoing links. **Save SVG** downloads the map at the current zoom without embedding the search index.
 
 SHELF lays out the full catalog once per page load. Toggling projects, highlighting reports or switching suggestions never rearranges the dots. Reopen the same graph to resume your view. A new catalog can change the layout. Positions group related material by project and folder; distance is not a similarity score.
 

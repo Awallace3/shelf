@@ -10,6 +10,54 @@ function createMap({docs,edges},model) {
   const count=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
   const allBounds=mapBounds(projects);
   let key, eligible, visible, regions, lines, focus, frame;
+  const timeline=$('history'), edgeType=$('edge-type'), query=$('map-query');
+  for (const name of [...new Set(edges.map(e=>e.relation))].sort())
+    edgeType.add(new Option(name,name));
+  function chronology() {
+    timeline.replaceChildren();
+    if (timeline.hidden) return;
+    const byDate=[...visible].sort((a,b)=>docs[a].created.localeCompare(docs[b].created) || a-b);
+    const outgoing=new Map();
+    for (const e of lines) {
+      if (!outgoing.has(e.from)) outgoing.set(e.from,[]);
+      outgoing.get(e.from).push(e);
+    }
+    for (const i of byDate) {
+      const doc=docs[i], row=el('li');
+      const title=button(doc.title,()=>choose(i,true));
+      title.dataset.i=i;
+      row.append(el('time',doc.created),title);
+      for (const e of outgoing.get(i)||[]) row.append(el('small',`${e.relation} → ${docs[e.to].title}`));
+      timeline.append(row);
+    }
+  }
+  $('timeline').onclick=()=>{
+    timeline.hidden=!timeline.hidden;
+    $('timeline').setAttribute('aria-pressed',!timeline.hidden);
+    $('export-map').disabled=!timeline.hidden;
+    chronology();
+    choose(focus);
+  };
+  // Serialize only the visible SVG, with computed colors and sizes instead of
+  // page-specific CSS variables. Never attach the underlying report catalog.
+  $('export-map').onclick=()=>{
+    view();
+    const copy=svg.cloneNode(true), nodes=copy.querySelectorAll('*');
+    copy.setAttribute('width',svg.clientWidth);
+    copy.setAttribute('height',svg.clientHeight);
+    copy.style.background=getComputedStyle(svg.parentElement).backgroundColor;
+    svg.querySelectorAll('*').forEach((node,i)=>{
+      const style=getComputedStyle(node);
+      for (const name of ['fill','fill-opacity','stroke','stroke-width','stroke-dasharray','stroke-opacity',
+        'font','text-anchor','paint-order','stroke-linejoin','vector-effect','opacity','display','r'])
+        nodes[i].style.setProperty(name,style.getPropertyValue(name));
+    });
+    const a=el('a');
+    a.download='shelf-graph.svg';
+    a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml'}));
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };
   let cx=0,cy=0,scale=1;
   function shape(parent,tag,attrs) {
     const s=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -126,6 +174,10 @@ function createMap({docs,edges},model) {
   }
   function choose(i,locate=false) {
     focus=i;
+    for (const b of timeline.querySelectorAll('button')) {
+      b.setAttribute('aria-pressed',+b.dataset.i===i);
+      if (+b.dataset.i===i && locate) b.scrollIntoView({block:'nearest'});
+    }
     select.value=i??'';
     const adjacent=new Set();
     for (const line of $('edges').children) {
@@ -148,12 +200,22 @@ function createMap({docs,edges},model) {
     view();
   }
   function paint() {
+    const words=normalize(query.value).split(' ').filter(Boolean);
+    function matches(i) {
+      if (!eligible.has(i)) return false;
+      if (!words.length) return true;
+      const d=eligible.get(i);
+      const text=normalize([d.title,d.project,d.path,...d.tags,...d.findings.map(f=>f.claim)].join(' '));
+      return words.every(w=>text.includes(w));
+    }
     regions=[...checks].filter(([,input])=>input.checked).map(([p])=>p);
-    visible=new Set(regions.flatMap(p=>p.ids.filter(i=>eligible.has(i))));
+    visible=new Set(regions.flatMap(p=>p.ids.filter(matches)));
+    regions=regions.filter(p=>p.ids.some(i=>visible.has(i)));
     if (!visible.has(focus)) focus=undefined;
-    lines=edges.filter(e=>visible.has(e.from)&&visible.has(e.to));
+    lines=edges.filter(e=>visible.has(e.from)&&visible.has(e.to)&&(!edgeType.value || edgeType.value===e.relation));
     const total=lines.length;
-    if ($('similar').checked) {
+    $('similar').disabled=!!edgeType.value;
+    if ($('similar').checked && !edgeType.value) {
       const pair=(a,b)=>Math.min(a,b)+':'+Math.max(a,b);
       const linked=new Set(lines.map(e=>pair(e.from,e.to)));
       for (const i of visible) {
@@ -165,6 +227,7 @@ function createMap({docs,edges},model) {
       }
     }
     $('empty').hidden=!!regions.length;
+    $('empty').textContent=words.length?'No matching reports in the selected projects.':'Check a project to show its reports.';
     $('fit').disabled=!regions.length;
     $('graph-stats').textContent=[count(regions.length,'project'),count(visible.size,'report'),count(total,'link'),
       ...(eligible.size<docs.length?['filtered']:[])].join(' · ');
@@ -180,7 +243,7 @@ function createMap({docs,edges},model) {
     }
     lines.forEach((e,k)=>{
       const a=points[e.from],b=points[e.to];
-      shape($('edges'),'line',{'data-index':k,x1:a.x,y1:a.y,x2:b.x,y2:b.y,
+      shape($('edges'),'line',{'data-index':k,'data-relation':e.relation,x1:a.x,y1:a.y,x2:b.x,y2:b.y,
         class:e.relation==='suggested'?'suggestion':a.project!==b.project?'cross':''});
     });
     for (const i of visible) {
@@ -193,6 +256,7 @@ function createMap({docs,edges},model) {
       };
       select.add(new Option(doc.project+' / '+doc.title,i));
     }
+    chronology();
     choose(focus);
   }
   function options(project) {
@@ -228,6 +292,8 @@ function createMap({docs,edges},model) {
   };
   select.onchange=()=>choose(select.value===''?undefined:+select.value,true);
   $('similar').onchange=paint;
+  query.oninput=paint;
+  edgeType.onchange=paint;
   $('fit').onclick=()=>fit(mapBounds(regions));
   $('reset-map').onclick=()=>fit(allBounds);
   $('plus').onclick=()=>zoom(1.5);
@@ -284,13 +350,15 @@ function createMap({docs,edges},model) {
     const scope=JSON.stringify([project,[...eligible.keys()]]);
     if (key!==scope) {
       key=scope;
+      query.value=edgeType.value='';
       options(project);
       focus=undefined;
       lastFit=Math.min(6,fitScale(allBounds));
       paint();
       fit(mapBounds(regions));
-    } else { describe(); resize(); }
+    } else { paint(); resize(); }
     if (initial!==undefined) {
+      if (!visible.has(initial)) {query.value='';paint();}
       const input=checks.get(points[initial].project);
       if (!input.checked) { input.checked=true; paint(); }
       choose(initial,true);

@@ -65,6 +65,12 @@
     <select id="focus" aria-label="Locate a report"></select>
     <button id="close" autofocus>Close ✕</button>
   </div>
+  <div class="row map-filters">
+    <input id="map-query" type="search" placeholder="Find within graph…" aria-label="Find within graph">
+    <select id="edge-type" aria-label="Show links of type"><option value="">All links</option></select>
+    <button id="timeline" aria-pressed="false">Timeline</button>
+    <button id="export-map">Save SVG</button>
+  </div>
   <div class="workspace">
     <div class="plot">
       <svg id="network" role="group" aria-label="Report map">
@@ -72,6 +78,7 @@
         <g id="labels" aria-hidden="true"></g>
       </svg>
       <div id="empty" hidden>Check a project to show its reports.</div>
+      <ol id="history" aria-label="Report timeline" hidden></ol>
       <div class="row tools">
         <button id="minus" aria-label="Zoom out">−</button>
         <button id="plus" aria-label="Zoom in">+</button>

@@ -111,6 +111,31 @@ async function test() {
     await page.waitForSelector('#map[open] circle');
     assert.equal(await dots(),6);
     assert.equal(await page.$$eval('#edges line',els=>els.length),7);
+    await page.select('#edge-type','builds-on');
+    assert.equal(await page.$$eval('#edges line',els=>els.length),3);
+    await page.type('#map-query','unbounded');
+    assert.equal(await dots(),1);
+    await page.click('#timeline');
+    await page.click('#history button');
+    assert(await page.$('#info a[href="./cache.html"]'));
+    await page.click('#info .subtle');
+    await page.click('#timeline');
+    await page.$eval('#map-query',e=>{e.value='';e.dispatchEvent(new Event('input'));});
+    await page.select('#edge-type','');
+    await page.click('#reset-map');
+    await page.click('#export-map');
+    await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(Error('No SVG download')),5000);
+      const ready=()=>{
+        const file=path.join(temp,'shelf-graph.svg');
+        if (!fs.existsSync(file)) return setTimeout(ready,50);
+        clearTimeout(timeout);
+        resolve();
+      };
+      ready();
+    });
+    assert.match(read('shelf-graph.svg'),/<svg .*xmlns=/);
+    assert.doesNotMatch(read('shelf-graph.svg'),/<script|id="catalog"/);
     const node='#dots [aria-label="Cold cache replay"]';
     const position=()=>page.$eval(node,n=>[n.getBoundingClientRect().x,n.getBoundingClientRect().y]);
     const start=await camera(),before=await position();
