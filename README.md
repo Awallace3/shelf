@@ -47,6 +47,10 @@ Open `shelf.html` and select **Negative**. The unbounded cache used 144 MB again
 
 Choose a project on the left or open **Projects** on a phone. Counts reflect the current search and filters. Click a finding to jump to its figure. Hover or tap the bars for exact values, open **Data** for the table, or download a PNG. On the unbounded cache report, click **L12** to inspect the code change without leaving the report.
 
+Press `/` to search, ↓ and ↑ to move through reports, and Enter to open. A star bookmarks a report. **Save search** keeps the current filters in the sidebar, not a frozen list of results. Both are local to this browser and library path. Private browsing or blocked storage can limit persistence.
+
+Filter reports awaiting review (`shelf search --status due`), replaced reports (`--status superseded`), or reports with no replacement (`--status current`). `--relation tests` includes both endpoints of each matching link. These filters also work in the browser.
+
 ## Optional agent skills
 
 You can use SHELF without an agent. When you first run `shelf` in an interactive terminal, it offers to install two skills:

@@ -119,6 +119,9 @@ test('compact live edits preserve report content, suggest paths and surface revi
   assert.equal(fs.readFileSync(full,'utf8').replace(/<script[^>]+>[\s\S]*?<\/script>\n/,''),original);
   build(root);
   assert.deepEqual(cli(root,'review').map(d=>d.path),[file]);
+  assert.deepEqual(cli(root,'search','--status','due').results.map(d=>d.path),[file]);
+  assert.deepEqual(cli(root,'search','--status','superseded').results.map(d=>d.path),['cache.html']);
+  assert.deepEqual(cli(root,'search','--relation','supersedes','--status','current').results.map(d=>d.path),[file]);
   assert.deepEqual(cli(root,'search').results.find(d=>d.path==='cache.html').supersededBy,[file]);
   cli(root,'meta',file,'--set','{"reviewAfter":""}');
   assert.throws(()=>build(root,true),/stale/);

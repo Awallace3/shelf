@@ -16,6 +16,7 @@
       <button id="dismiss" aria-label="Close projects">✕</button>
     </div>
     <nav id="projects" aria-label="Projects"></nav>
+    <nav id="saved" aria-label="Saved searches"></nav>
   </aside>
   <main>
   <header class="row spread">
@@ -36,18 +37,23 @@
       <option value="na">N/A · Informational</option>
     </select>
     <select id="tag" aria-label="Tag"><option value="">All tags</option></select>
+    <select id="status" aria-label="Report status"><option value="">All statuses</option><option value="due">Review due</option><option value="superseded">Superseded</option><option value="current">Not superseded</option></select>
+    <select id="relation" aria-label="Relationship"><option value="">All relationships</option></select>
     <select id="pr" aria-label="GitHub pull request"><option value="">All reports</option><option value="any">With GitHub PRs</option></select>
     <select id="sort" aria-label="Sort by"><option value="">Best match</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
   </div>
   <div class="row spread" id="summary">
     <strong id="count" role="status">Opening library…</strong>
+    <button id="stars" aria-pressed="false">★ Bookmarks</button>
+    <button id="save" class="subtle" hidden>Save search</button>
     <button id="clear" class="subtle" hidden>Clear filters</button>
   </div>
+  <div id="storage-note" class="hint" role="status"></div>
   <div id="results"></div>
   <button id="more" hidden>Show more</button>
   <footer><details><summary>About the index</summary>
     <p>Search has:pr, pr:42, owner/repo#42 or a GitHub pull request URL. Click a PR tag to filter or its arrow to open GitHub.</p>
-    <p>Press / to search titles, paths, headings and text excerpts in this browser. Double quotes require a matching phrase. The last seven days include today.</p>
+    <p>Press / to search, then ↓ or ↑ to move between reports and Enter to open. Double quotes require a matching phrase. The last seven days include today. Bookmarks and saved filters stay in this browser.</p>
     <p>Authors label individual findings. Use the graph to follow report links, or switch on suggested links to explore similarities.</p>
   </details></footer>
   </main>

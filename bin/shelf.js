@@ -13,6 +13,7 @@ Usage: shelf <command> [arguments] [--dir DIR]
   build [DIR]                           Write shelf.html next to your reports
   check [DIR]                           Validate metadata, graph and freshness
   search [terms] [--outcome positive|negative|inconclusive|na]
+                 [--status due|superseded|current] [--relation TYPE]
                  [--tag TAG] [--pr any|OWNER/REPO#N] [--project NAME] [--limit N] [--json]
   read <file.html> [--section ID] [--json]
   links <file.html> [--json]           Show incoming and outgoing links
@@ -26,7 +27,7 @@ Meta returns compact JSON. --set replaces only named fields (whole arrays); rebu
 async function run() {
   const {positionals:[command,...args],values} = parseArgs({
     allowPositionals:true,options:{
-      ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set'].map(key=>[key,{type:'string'}])),
+      ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set','status','relation'].map(key=>[key,{type:'string'}])),
       'add-pr':{type:'string',multiple:true},
       clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }

@@ -50,6 +50,12 @@ kbd { position:absolute; top:12px; right:14px; padding:1px 7px; color:var(--mute
 .examples:empty { display:none }
 button:disabled { opacity:.55; cursor:default }
 nav button { overflow-wrap:anywhere; gap:8px }
+.saved-row { display:flex; align-items:center }
+.saved-row button:last-child { width:auto }
+mark { color:inherit; background:color-mix(in srgb,var(--s4) 30%,transparent); border-radius:2px }
+#summary strong { margin-right:auto }
+.star { font-size:19px; min-width:24px }
+.star[aria-pressed=true] { color:var(--s4); background:none }
 h1, #summary { overflow-wrap:anywhere }
 select { max-width:100% }
 #pr { max-width:min(100%, 22em) }
