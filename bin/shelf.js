@@ -9,6 +9,11 @@ const skills = require('../lib/skills');
 const help = `SHELF · Searchable HTML, Embedded & Local-First
 Usage: shelf <command> [arguments] [--dir DIR]
 
+  init [DIR] [--title TITLE]             Create a library configuration
+  serve [DIR] [--port N]                Preview indexed HTML on loopback
+  watch [DIR]                           Rebuild whenever reports change
+  doctor [DIR] [--json]                 Check links, IDs, metadata and freshness
+  export DEST [--dir DIR]               Copy a portable library outside DIR
   new <file.html> [--title TITLE] [--clean]  Create a starter with or without examples
   build [DIR]                           Write shelf.html next to your reports
   check [DIR]                           Validate metadata, graph and freshness
@@ -27,7 +32,7 @@ Meta returns compact JSON. --set replaces only named fields (whole arrays); rebu
 async function run() {
   const {positionals:[command,...args],values} = parseArgs({
     allowPositionals:true,options:{
-      ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set','status','relation'].map(key=>[key,{type:'string'}])),
+      ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set','status','relation','port'].map(key=>[key,{type:'string'}])),
       'add-pr':{type:'string',multiple:true},
       clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }
@@ -37,10 +42,32 @@ async function run() {
     await skills.offer();
   if (!command) return console.log(help);
   const building = ['build','check'].includes(command);
-  const root = path.resolve(values.dir || (building && args[0]) || '.');
+  const workspace=['init','serve','watch','doctor','export'].includes(command);
+  const root = path.resolve(values.dir || ((building || (workspace && command!=='export')) && args[0]) || '.');
   if (values.pr!==undefined && command!=='search') throw Error('Use --pr with search');
   if (command==='meta') return console.log(JSON.stringify(require('../lib/meta')(root,args[0],values)));
   if (values.set!==undefined || values.suggest || values['add-pr']) throw Error('Use --set, --add-pr or --suggest with meta');
+  if (workspace) {
+    const {init,watch,serve,doctor,exportLibrary}=require('../lib/workspace');
+    if (command==='init') {
+      init(root,values.title);
+      return console.log(`Created ${path.join(root,'shelf.config.json')}. Run shelf build after adding reports.`);
+    }
+    if (command==='watch') return watch(root,c=>console.log(`Built ${c.docs.length} reports`),e=>console.error(e.message));
+    if (command==='serve') {
+      const server=serve(root,Number(values.port??8080));
+      server.on('error',e=>{console.error(e.message);process.exitCode=1;});
+      return server.on('listening',()=>console.log(`http://127.0.0.1:${server.address().port}/`));
+    }
+    if (command==='export') {
+      if (args.length!==1) throw Error('Use shelf export DEST [--dir DIR]');
+      const dest=path.resolve(args[0]);
+      return console.log(`Exported ${exportLibrary(root,dest)} reports to ${dest}`);
+    }
+    const issues=doctor(root);
+    if (issues.some(i=>i.severity==='error')) process.exitCode=1;
+    return console.log(values.json?JSON.stringify(issues):issues.map(i=>`${i.severity}: ${i.file}: ${i.message}`).join('\n')||'No issues');
+  }
   if (command==='skills') {
     if (args.length!==1 || args[0]!=='install') throw Error('Use shelf skills install [--dir PATH]');
     const result=skills.install(values.dir?root:undefined);

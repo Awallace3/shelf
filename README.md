@@ -96,6 +96,20 @@ Optional `shelf.config.json` in the chosen folder:
 
 Exclusions are exact relative paths with `/` separators, not globs. Keep `shelf.html` and the reports in the same directory structure when sharing. A web server is optional.
 
+### Manage a library
+
+```sh
+shelf init my-reports --title "My experiments"  # refuses an existing config
+cd my-reports
+shelf build
+shelf doctor                     # or --json for automation
+shelf export ../review-copy      # new directory outside the library
+shelf serve --port 8080          # local preview, Ctrl+C to stop
+shelf watch                      # rebuild on edits, Ctrl+C to stop
+```
+
+`doctor` flags duplicate IDs, broken local HTML links and fragments, and stale indexes. Missing metadata is a warning. `watch` scans once a second and retains the last good index on a failed build. `serve` previews a snapshot taken at startup on `127.0.0.1`; restart it after changes. Preview and export include **only the index and indexed HTML reports**. Use standalone reports with embedded assets. Export is not redaction: check every report, including scripts and embedded data, before sharing.
+
 ## Attach GitHub pull requests
 
 Attach one or more PRs to any report without replacing its other tags:
