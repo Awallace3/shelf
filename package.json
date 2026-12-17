@@ -3,24 +3,52 @@
   "version": "0.1.0-alpha.1",
   "description": "Searchable HTML, Embedded & Local-First: an experiment library for humans and agents",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/Awallace3/shelf.git" },
-  "engines": { "node": ">=22.12" },
-  "bin": { "shelf": "bin/shelf.js" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Awallace3/shelf.git"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "shelf": "bin/shelf.js"
+  },
   "files": [
-    "bin/", "lib/", "web/", "skills/",
-    "docs/idea-graph.png", "docs/library.png", "docs/cdk2.png",
-    "examples/baseline.html", "examples/bounded.html", "examples/cache.html",
-    "examples/idle.html", "examples/prefetch.html", "examples/replay.html",
+    "bin/",
+    "lib/",
+    "web/",
+    "skills/",
+    "docs/idea-graph.png",
+    "docs/library.png",
+    "docs/cdk2.png",
+    "demo/psi4/COPYING",
+    "demo/psi4/COPYING.LESSER",
+    "demo/psi4/shelf.config.json",
+    "demo/psi4/cdk2.html",
+    "demo/psi4/dfhelper.html",
+    "demo/psi4/dfhelper-lab.html",
+    "demo/psi4/gpu.html",
+    "demo/psi4/grid-lab.html",
+    "demo/psi4/scf.html",
+    "demo/psi4/superposition.html",
+    "demo/psi4/vv10.html",
+    "demo/psi4/xdm.html",
+    "examples/baseline.html",
+    "examples/bounded.html",
+    "examples/cache.html",
+    "examples/idle.html",
+    "examples/prefetch.html",
+    "examples/replay.html",
     "examples/shelf.config.json"
   ],
   "scripts": {
-    "postinstall": "node lib/skills.js",
     "test": "node demo/render.js --check && node --test test/*.test.js",
     "benchmark": "node test/benchmark.js",
     "demo": "node bin/shelf.js build demo/psi4",
     "demo:synthetic": "node demo/render.js && node bin/shelf.js build examples",
     "demo:screenshots": "npm run demo && node demo/screenshots.js",
-    "test:browser": "node test/browser.js"
+    "test:browser": "node test/browser.js",
+    "test:engines": "node test/engines.js"
   },
   "dependencies": {
     "@highlightjs/cdn-assets": "11.11.1",
@@ -28,5 +56,8 @@
     "ml-matrix": "^6.12.1",
     "parse5": "^7.3.0"
   },
-  "devDependencies": { "puppeteer-core": "^26.2.0" }
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "puppeteer-core": "^26.2.0"
+  }
 }

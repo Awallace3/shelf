@@ -6,20 +6,30 @@ SHELF turns a folder of HTML reports into a searchable library. Find the experim
 
 The CLI writes a single `shelf.html` alongside your reports. Open it in a browser or query the same snapshot from the terminal. Your original files stay untouched. No server, database, API key or model download is required.
 
-## Try the Psi4 demo
+## Install and try the Psi4 demo
+
+With **Node.js 22.12 or newer** and npm:
+
+```sh
+npm install -g @awallace3/shelf@alpha
+shelf --version
+shelf demo
+```
+
+Open the printed `http://127.0.0.1:…` address. Press Ctrl+C to stop. To try it without a global install, run `npx @awallace3/shelf@alpha demo`. The preview serves only the bundled library on loopback. It doesn't index your current folder or install agent skills.
 
 Which optimization cut peak memory nearly in half but made initialization slower? The demo connects **nine standalone reports** to **six GitHub pull requests**. Search across 17 findings, inspect the timings and source changes, or rotate a protein–ligand complex. The reports are snapshots, not new benchmark runs. You don't need Psi4, a GPU or an agent.
 
 **If someone sent you the built demo**, extract the whole folder and open `shelf.html` in a browser. Keep the other HTML files beside it. No install or network connection is needed to explore the reports.
 
-**From this repository**, use Node.js 22.12 or newer and npm:
+**For an offline copy** and the terminal tour, choose a new folder:
 
 ```sh
-npm ci --ignore-scripts
-npm run demo
+shelf demo psi4-demo
+cd psi4-demo
 ```
 
-If asked about agent skills, press Enter to skip. Open **`demo/psi4/shelf.html`**. If your browser restricts local files, run `node bin/shelf.js serve demo/psi4` and open the printed loopback URL.
+Open **`shelf.html`**. If your browser restricts local files, run `shelf serve` in that folder instead.
 
 ![Psi4 library with project navigation, pull requests and findings](docs/library.png)
 
@@ -33,26 +43,13 @@ If asked about agent skills, press Enter to skip. Open **`demo/psi4/shelf.html`*
 
 ![Psi4 idea graph with a DFHelper report selected and its connections highlighted](docs/idea-graph.png)
 
-To retrieve the same evidence from the repository root:
+To retrieve the same evidence from `psi4-demo/`:
 
 ```sh
-node bin/shelf.js search --dir demo/psi4 --pr 'Awallace3/psi4#76' --outcome negative --json
-node bin/shelf.js read --dir demo/psi4 dfhelper.html --section cost
-node bin/shelf.js links --dir demo/psi4 cdk2.html
+shelf search --pr 'Awallace3/psi4#76' --outcome negative --json
+shelf read dfhelper.html --section cost
+shelf links cdk2.html
 ```
-
-## Choose a CLI version
-
-**This README describes the repository version.** After `npm ci --ignore-scripts`, use `node bin/shelf.js` in place of `shelf` from the repository root, or run `npm link --ignore-scripts` to put the checkout's `shelf` command on your PATH.
-
-**Published alpha:** `0.1.0-alpha.1` includes the six synthetic reports in `examples/`, not the Psi4 demo or newer features such as `doctor`, `serve` and `--clean`. Use the explicit tag: an untagged install currently selects a placeholder with no CLI.
-
-```sh
-npm install -g @awallace3/shelf@alpha
-shelf --help
-```
-
-Both versions require **Node.js 22.12 or newer**. For a one-off build, run `npx @awallace3/shelf@alpha build` in a folder of trusted HTML reports. Open `shelf.html` and rebuild after edits. Existing HTML is searchable without metadata. To filter individual findings by outcome, [add a metadata block](#record-findings-not-a-verdict).
 
 ## Navigate the library
 
@@ -64,15 +61,7 @@ Filter reports awaiting review (`shelf search --status due`), replaced reports (
 
 ## Optional agent skills
 
-You can use SHELF without an agent. When you first run `shelf` in an interactive terminal, it offers to install two skills:
-
-```text
-SHELF: Install agent skills (docs-html, shelf-search) in …/.agents/skills? [y/N]
-```
-
-`y` installs the authoring and search skills for your user. Enter or `n` skips both. Existing skill folders and symlinks are never overwritten. The choice is remembered under `$XDG_CONFIG_HOME/shelf` (default `~/.config/shelf`). CI, pipes, `--json` and `meta` never prompt. Set `SHELF_NO_PROMPT=1` to suppress the question. To get the prompt during installation, use `npm install -g --foreground-scripts @awallace3/shelf@alpha`.
-
-To opt in later, run `shelf skills install`. For agents that use a different skills directory, use `shelf skills install --dir ~/.claude/skills` or another destination. These commands copy the missing folders without asking again.
+SHELF has no install hook. To opt in, run `shelf skills install` to copy `docs-html` and `shelf-search` to `~/.agents/skills`. For another destination use `shelf skills install --dir ~/.claude/skills`. Existing skill folders and symlinks are never overwritten.
 
 After upgrading SHELF, run `shelf skills status` and then `shelf skills update` (use the same `--dir` for both). Only unmodified SHELF copies are upgraded. The command prints backup paths and skips custom folders and symlinks.
 
@@ -224,13 +213,15 @@ Up to 512 reports, SHELF builds a dense latent model. Above that threshold it us
 
 ## Development
 
-From a source checkout:
+From a source checkout, use `node bin/shelf.js` in place of `shelf` or run `npm link` after installing dependencies:
 
 ```sh
 npm ci --ignore-scripts
 npm run demo
 node bin/shelf.js doctor demo/psi4
 npm test
+npx playwright install firefox webkit
+npm run test:engines
 CHROME=/path/to/chrome npm run test:browser
 CHROME=/path/to/chrome npm run demo:screenshots
 npm pack --dry-run
@@ -238,7 +229,7 @@ npm pack --dry-run
 
 `npm run demo` indexes the standalone snapshots in `demo/psi4/`. It doesn't fetch PRs or run calculations. `npm run demo:screenshots` rebuilds that index, opens the local files offline in Chrome, checks the graph and molecular viewer, and refreshes the three images in `docs/`.
 
-`npm run demo:synthetic` regenerates the six test reports in `examples/` from `demo/reports.js` and `skills/docs-html/template.html`, then builds `examples/shelf.html`. Edit the source, not the rendered copies. `npm test` checks for stale examples. The browser suite uses these fixtures to check offline rendering, graph navigation and popup and inline code comparisons. The npm package includes the synthetic reports but not the Psi4 pages, generators or tests.
+`npm run demo:synthetic` regenerates the six test reports in `examples/` from `demo/reports.js` and `skills/docs-html/template.html`, then builds `examples/shelf.html`. Edit the source, not the rendered copies. `npm test` checks for stale examples. The Chrome suite uses these fixtures to check offline rendering, graph navigation and popup and inline code comparisons. The Firefox and WebKit smoke tests use the Psi4 demo. The npm package includes both report sets, not the generators or tests.
 
 ## License
 

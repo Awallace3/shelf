@@ -8,6 +8,18 @@ const {once}=require('node:events');
 const {init,serve,watch,doctor,exportLibrary}=require('../lib/workspace');
 const {build,load}=require('../lib/catalog');
 
+test('the bundled demo copies only reviewed files and rebuilds a complete local index',t=>{
+  const {copyDemo}=require('../lib/workspace');
+  const {dest}=fixture(t);
+  assert.equal(copyDemo(dest),path.join(dest,'shelf.html'));
+  assert.throws(()=>copyDemo(dest),/EEXIST/);
+  const {docs,edges}=load(dest);
+  assert.equal(docs.length,9);
+  assert.equal(edges.length,10);
+  assert(docs.every(d=>d.tags.some(tag=>tag.startsWith('pr:'))));
+  for (const name of ['COPYING','COPYING.LESSER','LICENSE','shelf.config.json']) assert(fs.existsSync(path.join(dest,name)));
+});
+
 function fixture(t) {
   const base=fs.mkdtempSync(path.join(os.tmpdir(),'shelf-tools-'));
   t.after(()=>fs.rmSync(base,{recursive:true,force:true}));

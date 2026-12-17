@@ -9,6 +9,8 @@ const skills = require('../lib/skills');
 const help = `SHELF · Searchable HTML, Embedded & Local-First
 Usage: shelf <command> [arguments] [--dir DIR]
 
+  --version                            Print the installed version
+  demo [DEST]                          Preview Psi4 locally or copy to a new folder
   init [DIR] [--title TITLE]             Create a library configuration
   serve [DIR] [--port N]                Preview indexed HTML on loopback
   watch [DIR]                           Rebuild whenever reports change
@@ -36,15 +38,21 @@ async function run() {
     allowPositionals:true,options:{
       ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set','status','relation','port'].map(key=>[key,{type:'string'}])),
       'add-pr':{type:'string',multiple:true},
+      version:{type:'boolean',short:'v'},
       context:{type:'boolean'},clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }
   });
-  if (values.help || command==='help') return console.log(help);
+  if (values.version) return console.log(require('../package.json').version);
+  if (!command || values.help || command==='help') return console.log(help);
   if (command==='schema') return console.log(JSON.stringify(require('../lib/metadata-v1.schema.json'),null,2));
   if (values.context && command!=='search') throw Error('Use --context with search');
-  if (!values.json && [undefined,'new','build','check','search','read','links','review'].includes(command))
-    await skills.offer();
-  if (!command) return console.log(help);
+  if (command==='demo') {
+    if (args.length>1 || values.dir || (args.length && values.port)) throw Error('Use shelf demo [--port N] or shelf demo DEST');
+    const {demoRoot,copyDemo,preview}=require('../lib/workspace');
+    if (!args.length) return preview(demoRoot,Number(values.port??0));
+    console.log(`Open ${copyDemo(path.resolve(args[0]))}`);
+    return;
+  }
   const building = ['build','check'].includes(command);
   const workspace=['init','serve','watch','doctor','export'].includes(command);
   const root = path.resolve(values.dir || ((building || (workspace && command!=='export')) && args[0]) || '.');
@@ -52,17 +60,13 @@ async function run() {
   if (command==='meta') return console.log(JSON.stringify(require('../lib/meta')(root,args[0],values)));
   if (values.set!==undefined || (values.suggest && command!=='links') || values['add-pr']) throw Error('Use --set or --add-pr with meta and --suggest with meta or links');
   if (workspace) {
-    const {init,watch,serve,doctor,exportLibrary}=require('../lib/workspace');
+    const {init,watch,preview,doctor,exportLibrary}=require('../lib/workspace');
     if (command==='init') {
       init(root,values.title);
       return console.log(`Created ${path.join(root,'shelf.config.json')}. Run shelf build after adding reports.`);
     }
     if (command==='watch') return watch(root,c=>console.log(`Built ${c.docs.length} reports`),e=>console.error(e.message));
-    if (command==='serve') {
-      const server=serve(root,Number(values.port??8080));
-      server.on('error',e=>{console.error(e.message);process.exitCode=1;});
-      return server.on('listening',()=>console.log(`http://127.0.0.1:${server.address().port}/`));
-    }
+    if (command==='serve') return preview(root,Number(values.port??8080));
     if (command==='export') {
       if (args.length!==1) throw Error('Use shelf export DEST [--dir DIR]');
       const dest=path.resolve(args[0]);

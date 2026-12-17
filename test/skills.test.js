@@ -10,15 +10,13 @@ function sandbox(t) {
   const home=fs.mkdtempSync(path.join(os.tmpdir(),'shelf-onboard-'));
   t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
   const dir=path.join(home,'.agents','skills');
-  function run(args,{answer='y',tty=true,hook=false,env={}}={}) {
-    const source=hook?'../lib/skills.js':'../bin/shelf.js';
+  function run(args) {
     const script=`for (const s of [process.stdin,process.stdout,process.stderr])
       Object.defineProperty(s,'isTTY',{value:true});`;
-    const preload=tty?['--import','data:text/javascript,'+encodeURIComponent(script)]:[];
-    const result=spawnSync(process.execPath,[...preload,require.resolve(source),...args],{
-      input:answer+'\n',encoding:'utf8',timeout:5000,
-      env:{...process.env,HOME:home,USERPROFILE:home,XDG_CONFIG_HOME:path.join(home,'.config'),
-        CI:'',SHELF_NO_PROMPT:'',npm_command:'install',npm_config_global:'true',...env}
+    const preload=['--import','data:text/javascript,'+encodeURIComponent(script)];
+    const result=spawnSync(process.execPath,[...preload,require.resolve('../bin/shelf.js'),...args],{
+      input:'yes\n',encoding:'utf8',timeout:5000,
+      env:{...process.env,HOME:home,USERPROFILE:home,XDG_CONFIG_HOME:path.join(home,'.config'),CI:''}
     });
     assert.equal(result.status,0,result.error?.message||result.stderr);
     return result;
@@ -26,29 +24,17 @@ function sandbox(t) {
   return {dir,run};
 }
 
-test('global foreground install asks once and copies complete skill folders',t=>{
+test('only explicit install copies complete skills, even in an interactive terminal',t=>{
   const {dir,run}=sandbox(t);
-  const result=run([],{hook:true,answer:'yes'});
-  assert.match(result.stderr,/Install agent skills .* \[y\/N\]/);
+  const pkg=require('../package.json');
+  assert.equal(pkg.scripts.postinstall,undefined);
+  assert.equal(run(['--version']).stdout.trim(),pkg.version);
+  assert.equal(run([]).stderr,'');
+  assert.equal(run(['build','--dir',path.resolve(dir,'../..')]).stderr,'');
+  assert(!fs.existsSync(dir));
+  assert.equal(JSON.parse(run(['skills','install','--json']).stdout).installed.length,2);
   for (const name of ['docs-html/SKILL.md','docs-html/template.html','docs-html/code-diffs.md','shelf-search/SKILL.md'])
     assert.ok(fs.existsSync(path.join(dir,name)));
-  assert.doesNotMatch(run([]).stderr,/Install agent skills/);
-});
-
-test('hidden install defers to interactive use, default is no and explicit install still works',t=>{
-  const {dir,run}=sandbox(t);
-  for (const options of [{tty:false},{env:{CI:'true'}},{env:{npm_config_global:'false'}}])
-    assert.equal(run([],{hook:true,...options}).stderr,'');
-  assert.equal(run(['--help']).stderr,'');
-  const reports=fs.mkdtempSync(path.join(os.tmpdir(),'shelf-empty-'));
-  t.after(()=>fs.rmSync(reports,{recursive:true,force:true}));
-  require('../lib/catalog').build(reports);
-  assert.equal(run(['search','--dir',reports,'--json']).stderr,'');
-  assert.equal(run([],{tty:false}).stderr,'');
-  assert.match(run([],{answer:''}).stderr,/Skipped/);
-  assert.doesNotMatch(run([]).stderr,/Install agent skills/);
-  assert.ok(!fs.existsSync(dir));
-  assert.equal(JSON.parse(run(['skills','install','--json']).stdout).installed.length,2);
 });
 
 test('existing custom skills and symlinks are never overwritten',t=>{

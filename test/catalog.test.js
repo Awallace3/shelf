@@ -16,7 +16,7 @@ function tmp(t) {
 }
 function demo(t) {
   const root=tmp(t);
-  fs.cpSync(path.join(__dirname,'../examples'),root,{recursive:true,filter:p=>!p.endsWith('/shelf.html')});
+  fs.cpSync(path.join(__dirname,'../examples'),root,{recursive:true,filter:p=>path.basename(p)!=='shelf.html'});
   build(root);
   return root;
 }
