@@ -8,7 +8,7 @@
   "bin": { "shelf": "bin/shelf.js" },
   "files": [
     "bin/", "lib/", "web/", "skills/",
-    "docs/idea-graph.png", "docs/library.png",
+    "docs/idea-graph.png", "docs/library.png", "docs/cdk2.png",
     "examples/baseline.html", "examples/bounded.html", "examples/cache.html",
     "examples/idle.html", "examples/prefetch.html", "examples/replay.html",
     "examples/shelf.config.json"
@@ -17,7 +17,9 @@
     "postinstall": "node lib/skills.js",
     "test": "node demo/render.js --check && node --test test/*.test.js",
     "benchmark": "node test/benchmark.js",
-    "demo": "node demo/render.js && node bin/shelf.js build examples",
+    "demo": "node bin/shelf.js build demo/psi4",
+    "demo:synthetic": "node demo/render.js && node bin/shelf.js build examples",
+    "demo:screenshots": "npm run demo && node demo/screenshots.js",
     "test:browser": "node test/browser.js"
   },
   "dependencies": {

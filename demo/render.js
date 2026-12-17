@@ -112,6 +112,6 @@ for (const report of reports) {
   const dest=path.join(__dirname,'../examples',report.file);
   const html=render(report);
   if (process.argv.includes('--check')) {
-    if (fs.readFileSync(dest,'utf8')!==html) throw Error(`${report.file} is stale. Run npm run demo.`);
+    if (fs.readFileSync(dest,'utf8')!==html) throw Error(`${report.file} is stale. Run npm run demo:synthetic.`);
   } else fs.writeFileSync(dest,html);
 }

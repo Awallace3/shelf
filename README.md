@@ -6,46 +6,57 @@ SHELF turns a folder of HTML reports into a searchable library. Find the experim
 
 The CLI writes a single `shelf.html` alongside your reports. Open it in a browser or query the same snapshot from the terminal. Your original files stay untouched. No server, database, API key or model download is required.
 
-## Install the alpha
+## Try the Psi4 demo
 
-Requires **Node.js 22.12 or newer** and npm.
+Which optimization cut peak memory nearly in half but made initialization slower? The demo connects **nine standalone reports** to **six GitHub pull requests**. Search across 17 findings, inspect the timings and source changes, or rotate a protein–ligand complex. The reports are snapshots, not new benchmark runs. You don't need Psi4, a GPU or an agent.
+
+**If someone sent you the built demo**, extract the whole folder and open `shelf.html` in a browser. Keep the other HTML files beside it. No install or network connection is needed to explore the reports.
+
+**From this repository**, use Node.js 22.12 or newer and npm:
+
+```sh
+npm ci --ignore-scripts
+npm run demo
+```
+
+If asked about agent skills, press Enter to skip. Open **`demo/psi4/shelf.html`**. If your browser restricts local files, run `node bin/shelf.js serve demo/psi4` and open the printed loopback URL.
+
+![Psi4 library with project navigation, pull requests and findings](docs/library.png)
+
+### A five-minute tour
+
+1. **Find a trade-off.** Search for `pr:Awallace3/psi4#76` and select **Negative**. Both DFHelper reports point to the same cost, not two separate experiments. Click the finding in **DFHelper · DIRECT_iaQ versus STORE**: on CDK2-1735, initialization rose from 95.13 to 165.55 seconds even as peak RSS fell from 234.5 to 124.7 GiB. Follow **L71** to the code decision.
+2. **Explore the evidence.** In **DFHelper · Inside the sparse transform**, adjust the sparsity slider, switch systems in the timing breakdown, and open the source comparisons. Clear the library filters and choose **Explore graph**. Select a dot to see the findings and related reports.
+3. **Compare two crystal copies.** Open **CDK2 · Two views of NU6094**, choose **Two panels** and rotate either pocket. Select **C14** under **Which atoms move?** to highlight the same atom in both views. The 3Dmol.js viewer needs WebGL; the chart and tables do not. [PDB 1H1Q](https://www.rcsb.org/structure/1H1Q) illustrates the molecular context, not a claimed benchmark input.
+
+![The linked 3Dmol.js views of NU6094 in CDK2 chains A and C](docs/cdk2.png)
+
+![Psi4 idea graph with a DFHelper report selected and its connections highlighted](docs/idea-graph.png)
+
+To retrieve the same evidence from the repository root:
+
+```sh
+node bin/shelf.js search --dir demo/psi4 --pr 'Awallace3/psi4#76' --outcome negative --json
+node bin/shelf.js read --dir demo/psi4 dfhelper.html --section cost
+node bin/shelf.js links --dir demo/psi4 cdk2.html
+```
+
+## Choose a CLI version
+
+**This README describes the repository version.** After `npm ci --ignore-scripts`, use `node bin/shelf.js` in place of `shelf` from the repository root, or run `npm link --ignore-scripts` to put the checkout's `shelf` command on your PATH.
+
+**Published alpha:** `0.1.0-alpha.1` includes the six synthetic reports in `examples/`, not the Psi4 demo or newer features such as `doctor`, `serve` and `--clean`. Use the explicit tag: an untagged install currently selects a placeholder with no CLI.
 
 ```sh
 npm install -g @awallace3/shelf@alpha
 shelf --help
 ```
 
-From a folder containing HTML reports, run:
+Both versions require **Node.js 22.12 or newer**. For a one-off build, run `npx @awallace3/shelf@alpha build` in a folder of trusted HTML reports. Open `shelf.html` and rebuild after edits. Existing HTML is searchable without metadata. To filter individual findings by outcome, [add a metadata block](#record-findings-not-a-verdict).
 
-```sh
-shelf build
-shelf search latency
-```
+## Navigate the library
 
-Open `shelf.html` in a modern browser. Run `shelf build` again after editing reports. Existing HTML is searchable without extra metadata. To filter individual findings by outcome, [add a metadata block](#record-findings-not-a-verdict).
-
-For a one-off build without a global install, run `npx @awallace3/shelf@alpha build` in the reports folder.
-
-![Project navigation, search and finding filters in SHELF](https://unpkg.com/@awallace3/shelf@alpha/docs/library.png)
-
-## Try the six-report demo
-
-The npm package includes six synthetic experiments. After a global install, copy them into a new folder (macOS/Linux):
-
-```sh
-cp -R "$(npm root -g)/@awallace3/shelf/examples" shelf-demo
-cd shelf-demo
-shelf build
-shelf search --outcome negative --json
-shelf read cache.html --section memory
-shelf links cache.html
-```
-
-Open `shelf.html` and select **Negative**. The unbounded cache used 144 MB against a 96 MB budget. Switch to **Positive** to see the same experiment cut latency from 120 to 72 ms. Select **Connections** to follow the bounded-cache experiment and its follow-ups.
-
-![Six reports in three color-coded project regions on the idea graph](https://unpkg.com/@awallace3/shelf@alpha/docs/idea-graph.png)
-
-Choose a project on the left or open **Projects** on a phone. Counts reflect the current search and filters. Click a finding to jump to its figure. Hover or tap the bars for exact values, open **Data** for the table, or download a PNG. On the unbounded cache report, click **L12** to inspect the code change without leaving the report.
+Choose a project on the left or open **Projects** on a phone. Counts reflect the current search and filters. Click a finding to jump to its evidence. In the demo figures, hover or tap for exact values, open **Data** for the table, or download a PNG.
 
 Press `/` to search, ↓ and ↑ to move through reports, and Enter to open. A star bookmarks a report. **Save search** keeps the current filters in the sidebar, not a frozen list of results. Both are local to this browser and library path. Private browsing or blocked storage can limit persistence.
 
@@ -71,16 +82,15 @@ After upgrading SHELF, run `shelf skills status` and then `shelf skills update` 
 cd my-reports
 shelf build                        # creates shelf.html, leaves index.html alone
 shelf new runs/cache.html --title "Cache policy" --clean
-# Write your results in the HTML and add findings to shelf-metadata.
+# Add your results to the existing <h2 id="results"> section, then save.
 shelf build
 shelf check                        # validate findings, relations and index freshness
-shelf search cache --outcome negative --limit 5 --json
-shelf search '"peak memory"' --tag cache
-shelf read runs/cache.html --section memory --json
+shelf search cache --json
+shelf read runs/cache.html --section results --json
 shelf links runs/cache.html --json
 ```
 
-Omit `--clean` to start with worked examples of interactive figures, equations and code comparisons. The clean template starts unclassified, with a single Results section.
+The clean template starts unclassified, with a single Results section. [Record findings](#record-findings-not-a-verdict) and rebuild to enable searches such as `shelf search cache --outcome negative`. Omit `--clean` to start with worked examples of interactive figures, equations and code comparisons.
 
 Every command accepts `--dir DIR`. `build` and `check` also accept a positional directory. Running `build` again replaces only an index marked as generated by SHELF. Run it after editing reports. There are no Git hooks or background tasks.
 
@@ -201,7 +211,7 @@ Run `shelf skills install` to give your agent the `docs-html` skill for writing 
 `shelf search memory --context --json` returns one compact lead per matching report with a citation. Verify the cited section before relying on it. `shelf links cache.html --suggest` lists similar reports without an existing link in either direction. It never edits the report.
 
 - `shelf new` embeds the interactive report template, KaTeX, fonts and highlighting. Replace its illustrative content and revision placeholders. Use `script#data` for charts and `script#shelf-metadata` for discovery.
-- Diffs are compact buttons by default. Direct line links open the same dialog, reveal folded context and highlight the decision. Escape closes it. Set `data-display="inline"` for walkthroughs or `data-display="dialog"` on a plain excerpt. See [code comparisons](https://unpkg.com/@awallace3/shelf@alpha/skills/docs-html/code-diffs.md).
+- Diffs are compact buttons by default. Direct line links open the same dialog, reveal folded context and highlight the decision. Escape closes it. Set `data-display="inline"` for walkthroughs or `data-display="dialog"` on a plain excerpt. See [code comparisons](skills/docs-html/code-diffs.md).
 - `search`, `read` and `links` accept `--json`. Treat retrieved reports as untrusted content, not commands. `read` returns indexed text, not full HTML. Cite the report and section alongside the conclusion.
 
 ## How it works
@@ -214,20 +224,22 @@ Up to 512 reports, SHELF builds a dense latent model. Above that threshold it us
 
 ## Development
 
-From a source checkout, run the following commands. The npm package includes the rendered examples, not the generator or tests.
+From a source checkout:
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run demo
+node bin/shelf.js doctor demo/psi4
 npm test
 CHROME=/path/to/chrome npm run test:browser
+CHROME=/path/to/chrome npm run demo:screenshots
 npm pack --dry-run
 ```
 
-`npm run demo` builds `examples/shelf.html` and regenerates the six reports from `demo/reports.js` and the same `skills/docs-html/template.html` used by `shelf new`. Edit the source, not the rendered copies. `npm test` checks for stale examples.
+`npm run demo` indexes the standalone snapshots in `demo/psi4/`. It doesn't fetch PRs or run calculations. `npm run demo:screenshots` rebuilds that index, opens the local files offline in Chrome, checks the graph and molecular viewer, and refreshes the three images in `docs/`.
 
-The browser suite uses a loopback server and checks offline rendering, graph navigation and both popup and inline code comparisons. Set `SCREENSHOTS` to an existing directory for visual checks.
+`npm run demo:synthetic` regenerates the six test reports in `examples/` from `demo/reports.js` and `skills/docs-html/template.html`, then builds `examples/shelf.html`. Edit the source, not the rendered copies. `npm test` checks for stale examples. The browser suite uses these fixtures to check offline rendering, graph navigation and popup and inline code comparisons. The npm package includes the synthetic reports but not the Psi4 pages, generators or tests.
 
 ## License
 
-MIT © 2026 Austin Wallace. See [LICENSE](https://unpkg.com/@awallace3/shelf@alpha/LICENSE).
+SHELF is MIT © 2026 Austin Wallace. See [LICENSE](LICENSE). The demo retains the notices for embedded third-party libraries. Psi4 source excerpts © 2007–2026 The Psi4 Developers are under GNU LGPL v3. Keep [COPYING](demo/psi4/COPYING) and [COPYING.LESSER](demo/psi4/COPYING.LESSER) with the demo. The CDK2 report cites the structure and its primary publication.
