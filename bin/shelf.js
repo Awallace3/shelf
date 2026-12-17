@@ -2,8 +2,6 @@
 'use strict';
 const path = require('node:path');
 const {parseArgs} = require('node:util');
-const {build,load} = require('../lib/catalog');
-const {library} = require('../lib/search');
 const skills = require('../lib/skills');
 
 const help = `SHELF · Searchable HTML, Embedded & Local-First
@@ -11,11 +9,13 @@ Usage: shelf <command> [arguments] [--dir DIR]
 
   --version                            Print the installed version
   demo [DEST]                          Preview Psi4 locally or copy to a new folder
+  start DIR                            Guided first report in a new library
   init [DIR] [--title TITLE]             Create a library configuration
   serve [DIR] [--port N]                Preview indexed HTML on loopback
   watch [DIR]                           Rebuild whenever reports change
   doctor [DIR] [--json]                 Check links, IDs, metadata and freshness
   export DEST [--dir DIR]               Copy a portable library outside DIR
+  export --dry-run [--json]             Review files, embedded data and sharing warnings
   new <file.html> [--title TITLE] [--clean]  Create a starter with or without examples
   build [DIR]                           Write shelf.html next to your reports
   check [DIR]                           Validate metadata, graph and freshness
@@ -39,11 +39,19 @@ async function run() {
       ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set','status','relation','port'].map(key=>[key,{type:'string'}])),
       'add-pr':{type:'string',multiple:true},
       version:{type:'boolean',short:'v'},
+      'dry-run':{type:'boolean'},
       context:{type:'boolean'},clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }
   });
   if (values.version) return console.log(require('../package.json').version);
   if (!command || values.help || command==='help') return console.log(help);
+  if (values['dry-run'] && command!=='export') throw Error('Use --dry-run with export');
+  if (command==='start') {
+    if (args.length!==1 || values.dir) throw Error('Use shelf start NEW_DIRECTORY');
+    return require('../lib/start')(path.resolve(args[0]));
+  }
+  const {build,load} = require('../lib/catalog');
+  const {library} = require('../lib/search');
   if (command==='schema') return console.log(JSON.stringify(require('../lib/metadata-v1.schema.json'),null,2));
   if (values.context && command!=='search') throw Error('Use --context with search');
   if (command==='demo') {
@@ -68,6 +76,12 @@ async function run() {
     if (command==='watch') return watch(root,c=>console.log(`Built ${c.docs.length} reports`),e=>console.error(e.message));
     if (command==='serve') return preview(root,Number(values.port??8080));
     if (command==='export') {
+      if (values['dry-run']) {
+        if (args.length>1) throw Error('Use shelf export [DEST] --dry-run');
+        const {inspect,format}=require('../lib/sharing');
+        const plan=inspect(root);
+        return console.log(values.json?JSON.stringify(plan,null,2):format(plan));
+      }
       if (args.length!==1) throw Error('Use shelf export DEST [--dir DIR]');
       const dest=path.resolve(args[0]);
       return console.log(`Exported ${exportLibrary(root,dest)} reports to ${dest}`);
@@ -153,4 +167,13 @@ async function run() {
     (s.heading?`## ${s.heading}\n`:'')+s.text)].join('\n\n'));
 }
 
-run().catch(e=>{console.error(`shelf: ${e.message}`); process.exitCode = 1;});
+run().catch(e=>{
+  const hint={
+    MODULE_NOT_FOUND:'Missing package files or dependencies. Reinstall SHELF, or run npm ci in the source checkout.',
+    ENOENT:'Check the path and its parent directory. Use --dir to select the library.',
+    EEXIST:'Choose a new name. Existing files and directories are not overwritten.',
+    EACCES:'Check permissions or choose a directory you own.'
+  }[e.code];
+  console.error(`shelf: ${e.message.split('\nRequire stack:')[0]}`+(hint?`\n${hint}`:''));
+  process.exitCode=1;
+});

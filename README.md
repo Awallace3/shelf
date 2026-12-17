@@ -61,11 +61,23 @@ Filter reports awaiting review (`shelf search --status due`), replaced reports (
 
 ## Optional agent skills
 
-SHELF has no install hook. To opt in, run `shelf skills install` to copy `docs-html` and `shelf-search` to `~/.agents/skills`. For another destination use `shelf skills install --dir ~/.claude/skills`. Existing skill folders and symlinks are never overwritten.
+SHELF has no install hook. Choose the destination for your agent, then restart it. These commands copy `docs-html` and `shelf-search`. Existing folders and symlinks are never overwritten.
+
+```sh
+shelf skills install                           # Codex: ~/.agents/skills
+shelf skills install --dir ~/.claude/skills    # Claude Code
+shelf skills install --dir ~/.pi/agent/skills  # Pi
+```
+
+In `psi4-demo/`, try asking: “Use shelf-search to find the cost of the DFHelper speedup in PR 76. Cite the report and section, and don't count two descriptions of one measurement as replications.” Look for `dfhelper.html#cost` and the initialization times.
 
 After upgrading SHELF, run `shelf skills status` and then `shelf skills update` (use the same `--dir` for both). Only unmodified SHELF copies are upgraded. The command prints backup paths and skips custom folders and symlinks.
 
 ## Use your own reports
+
+**Starting from scratch?** Run `shelf start my-reports`. Give the library and report a title, enter a result including the comparison and units, and choose an outcome or press Enter to leave it unclassified. Open `my-reports/shelf.html` to see the indexed result. The wizard creates a new folder only; cancelling before the last answer writes nothing.
+
+**Already have HTML?** Build in a folder of trusted reports. No metadata is needed for text search. To add a blank report as well:
 
 ```sh
 cd my-reports
@@ -104,12 +116,17 @@ shelf init my-reports --title "My experiments"  # refuses an existing config
 cd my-reports
 shelf build
 shelf doctor                     # or --json for automation
+shelf export --dry-run           # inventory only, writes nothing
 shelf export ../review-copy      # new directory outside the library
 shelf serve --port 8080          # local preview, Ctrl+C to stop
 shelf watch                      # rebuild on edits, Ctrl+C to stop
 ```
 
 `doctor` flags duplicate IDs, broken local HTML links and fragments, and stale indexes. Missing metadata is a warning. `watch` scans once a second and retains the last good index on a failed build. `serve` previews a snapshot taken at startup on `127.0.0.1`; restart it after changes. Preview and export include **only the index and indexed HTML reports**. Use standalone reports with embedded assets. Export is not redaction: check every report, including scripts and embedded data, before sharing.
+
+`shelf export --dry-run --json` lists the proposed files, byte sizes and counts of embedded scripts, JSON blocks, styles and data URLs. Warnings flag some private-looking names, paths, credentials and external resources without printing their contents. These are heuristics, not a security audit. The preview doesn't decode binary assets, run scripts, or freeze the folder. Exclude unwanted files and rerun it after edits. Copy any required license notices separately.
+
+**Troubleshooting:** Check `node --version` and `shelf --version` first. If `shelf` isn't on your PATH, try `npx @awallace3/shelf@alpha --version`. If a preview port is busy, use `shelf serve --port 0`. For a stale index run `shelf build` in the library root and then `shelf doctor`. When asking for help, include your OS, versions and a minimal reproduction without private reports or credentials.
 
 ## Attach GitHub pull requests
 
