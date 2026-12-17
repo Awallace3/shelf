@@ -71,7 +71,7 @@ function createMap({docs,edges},model) {
     return element;
   }
   function fitScale(b) {
-    return Math.min((svg.clientWidth-38)/b.width,(svg.clientHeight-38)/b.height);
+    return Math.max(.001,Math.min((svg.clientWidth-38)/b.width,(svg.clientHeight-38)/b.height));
   }
   function fit(bounds) {
     cx=bounds.x; cy=bounds.y; scale=Math.min(6,fitScale(bounds));
@@ -93,7 +93,7 @@ function createMap({docs,edges},model) {
     const tx=w/2-cx*scale,ty=h/2-cy*scale;
     $('world').setAttribute('transform',`translate(${tx} ${ty}) scale(${scale})`);
     $('zoom').textContent=Math.round(100*scale/Math.min(6,fitScale(allBounds)))+'%';
-    const radius=Math.min(9,Math.max(3,scale*6));
+    const radius=Math.min(w<560?12:9,Math.max(3,scale*(w<560?8:6)));
     $('dots').style.setProperty('--radius',`${radius/scale}px`);
     $('regions').classList.toggle('detail',scale>=.85);
 
@@ -123,10 +123,14 @@ function createMap({docs,edges},model) {
     function title(d) {
       const point=points[d.i], max=Math.min(56,Math.max(16,Math.floor(12*scale)));
       const text=docs[d.i].title;
-      const short=text.length>max?text.slice(0,max-1)+'…':text;
       const offset=radius+13;
-      return label(short,d.x,d.y+offset,'report',point.project) ||
-        label(short,d.x,d.y-offset,'report',point.project);
+      for (let length=Math.min(text.length,max);length>0;length-=8) {
+        const short=text.length>length?text.slice(0,length-1)+'…':text;
+        if (label(short,d.x,d.y+offset,'report',point.project) ||
+            label(short,d.x,d.y-offset,'report',point.project)) return true;
+        if (length<20) break;
+      }
+      return false;
     }
     const selected=dots.find(d=>d.i===focus);
     if (selected) title(selected);
@@ -158,7 +162,11 @@ function createMap({docs,edges},model) {
     const doc=docs[focus], point=points[focus];
     const top=el('div','','row spread');
     top.append(el('span',[doc.project,doc.collection||point.group.label].filter(Boolean).join(' / ')),
-      button('✕',()=>choose(undefined),'subtle'));
+      button('✕',()=>{
+        const dot=$('dots').querySelector('.selected');
+        choose(undefined);
+        (timeline.hidden?dot:$('timeline'))?.focus();
+      },'subtle'));
     top.lastChild.setAttribute('aria-label','Clear selection');
     info.append(tint(top,point.project),link(doc,doc.title),el('div',doc.created,'muted'));
     notices(info,doc);
@@ -168,7 +176,10 @@ function createMap({docs,edges},model) {
     for (const e of connections) {
       const out=e.from===focus, other=out?e.to:e.from;
       const direction=e.relation==='suggested'?'≈':out?'→':'←';
-      info.append(button(`${direction} ${e.relation} · ${docs[other].title}`,()=>choose(other,true),'connection'));
+      info.append(button(`${direction} ${e.relation} · ${docs[other].title}`,()=>{
+        choose(other,true);
+        info.querySelector('a').focus();
+      },'connection'));
     }
     info.scrollTop=0;
   }
@@ -188,6 +199,7 @@ function createMap({docs,edges},model) {
     }
     svg.classList.toggle('tracing',i!==undefined);
     for (const dot of $('dots').children) {
+      dot.setAttribute('tabindex',+dot.dataset.i===i || (i===undefined && !dot.previousElementSibling)?0:-1);
       dot.classList.toggle('selected',+dot.dataset.i===i);
       dot.setAttribute('aria-pressed',+dot.dataset.i===i);
       dot.classList.toggle('neighbor',adjacent.has(+dot.dataset.i));
@@ -249,10 +261,23 @@ function createMap({docs,edges},model) {
     for (const i of visible) {
       const doc=docs[i],point=points[i];
       const dot=tint(shape($('dots'),'circle',{'data-i':i,cx:point.x,cy:point.y,
-        role:'button',tabindex:0,'aria-label':doc.title}),point.project);
+        role:'button',tabindex:-1,'aria-label':doc.title}),point.project);
       shape(dot,'title',{}).textContent=doc.project+' · '+doc.title;
+      dot.onfocus=()=>{
+        $('dots').querySelector('[tabindex="0"]')?.setAttribute('tabindex',-1);
+        dot.setAttribute('tabindex',0);
+        const {x,y}=point;
+        if (Math.abs(x-cx)*scale>svg.clientWidth/2-16 || Math.abs(y-cy)*scale>svg.clientHeight/2-16) {
+          cx=x; cy=y; view();
+        }
+      };
       dot.onkeydown=e=>{
-        if (e.key==='Enter'||e.key===' ') { e.preventDefault(); choose(i); }
+        if (e.key==='Enter'||e.key===' ') { e.preventDefault(); choose(i); return; }
+        const first=$('dots').firstElementChild,last=$('dots').lastElementChild;
+        const next={ArrowDown:dot.nextElementSibling||first,ArrowRight:dot.nextElementSibling||first,
+          ArrowUp:dot.previousElementSibling||last,ArrowLeft:dot.previousElementSibling||last,
+          Home:first,End:last}[e.key];
+        if (next) { e.preventDefault(); next.focus({preventScroll:true}); }
       };
       select.add(new Option(doc.project+' / '+doc.title,i));
     }

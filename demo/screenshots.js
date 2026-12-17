@@ -51,6 +51,16 @@ async function capture() {
         await shot('cdk2',await page.$('#viewer'));
         await page.click('[data-name="C14"]');
         assert.match(await page.$eval('#picked',n => n.textContent),/C14/);
+        const stub = await page.evaluateOnNewDocument(() => {
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function(type,...args) {
+            return type.includes('webgl') ? null : original.call(this,type,...args);
+          };
+        });
+        await page.reload();
+        await page.waitForSelector('#shell a[href="#offsets"]');
+        assert.equal(await page.$$eval('#offset details[open] td',cells => cells.length),48);
+        await page.removeScriptToEvaluateOnNewDocument(stub.identifier);
       }
     }
     assert.deepEqual(errors,[]);

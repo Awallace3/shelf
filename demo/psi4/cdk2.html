@@ -2015,6 +2015,7 @@ function lineChart(svg, series, { xlab = '', ylab = '', xfmt = v => v.toFixed(1)
   const sorted=DATA.separation.slice().sort((a,b)=>b[1]-a[1]);
   table($('#offsets-table'),['Ligand atom','Separation (Å)'],sorted.map(([a,d])=>[a,d.toFixed(3)]),String);
   function bars(){
+    const active=document.activeElement?.dataset.name;
     const svg=$('#deltas'),width=Math.max(280,svg.clientWidth),cols=width>=670?2:1,n=24/cols,w=width/cols;
     svg.setAttribute('viewBox',`0 0 ${width} ${n*26+10}`);
     svg.innerHTML=sorted.map(([name,v],i)=>{
@@ -2030,12 +2031,24 @@ function lineChart(svg, series, { xlab = '', ylab = '', xfmt = v => v.toFixed(1)
       g.onmouseleave=()=>tip();
       g.onclick=()=>{tip();if($('#offset').classList.contains('expanded'))$('#offset .expand').click();picked(name,true);};
       g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick();}};
+      g.setAttribute('aria-pressed',name===selected);
+      if(active===name)g.focus({preventScroll:true});
     }
   }
   bars();new ResizeObserver(bars).observe($('#deltas'));window.addEventListener('themechange',bars);
   window.addEventListener('load',()=>{
-    try {build();}
-    catch(e){console.error(e);$('#A').textContent='3D view unavailable. Enable WebGL, or use the atom table below.';$('#picked').textContent='';}
+    try {
+      const canvas=document.createElement('canvas');
+      if(!canvas.getContext('webgl2')&&!canvas.getContext('webgl'))throw Error('WebGL disabled');
+      build();
+    } catch(e) {
+      ready=false;
+      $('#viewer').classList.remove('expanded');
+      for(const node of $$('#viewer .controls,#viewer .figbtns,#viewer .expand,#panels,#viewer details'))node.style.display='none';
+      $('#picked').textContent='';
+      $('#shell').innerHTML='3D view unavailable. Enable WebGL for rotation, or <a href="#offsets">compare all 24 atom separations in the chart and table</a>.';
+      $('#offset details').open=true;
+    }
   });
 })();
 

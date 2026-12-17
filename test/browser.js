@@ -37,6 +37,10 @@ async function test() {
     for (const doc of demo.docs) files.set('/'+doc.path,read(doc.path));
     files.set('/trial',read('trial.html'));
     files.set('/clean',read('clean.html'));
+    for (const template of ['experiment','benchmark','math','code-review']) {
+      create(temp,template+'.html',template,{template});
+      files.set('/'+template,read(template+'.html'));
+    }
     const context=Array.from({length:20},(_,i)=>`# line ${i+1}`).join('\n')+'\n';
     files.set('/fold',read('trial.html').replaceAll('>def f(x',`>${context}def f(x`).replace('data-hl="11"','data-hl="31"'));
     files.set('/inline',read('trial.html').replace('id="pane-demo"','id="pane-demo" data-display="inline"'));
@@ -166,6 +170,11 @@ async function test() {
     await page.$eval(node,n=>n.focus());
     await page.keyboard.press('Enter');
     assert(await page.$('#info a[href="./replay.html"]'));
+    assert.equal(await page.$$eval('#dots [tabindex="0"]',els=>els.length),1);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.$(node+':focus'),null);
+    await page.keyboard.press('ArrowLeft');
+    assert(await page.$(node+':focus'));
     await shot('graph-focus');
     await page.keyboard.press('Escape');
     assert.equal(await page.$('#map[open]'),null);
@@ -202,6 +211,27 @@ async function test() {
     assert.equal(await dots(),160);
     await shot('archive-phone');
     await page.keyboard.press('Escape');
+    for (const template of ['experiment','benchmark','math','code-review']) {
+      await page.goto(url+'/'+template);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),template);
+      if (template==='code-review') {
+        await page.click('[data-line="2"]');
+        await page.waitForSelector('dialog[open] .flash');
+        await page.keyboard.press('Escape');
+      } else {
+        const chart=()=>page.$eval('#plot',n=>n.innerHTML);
+        const initial=await chart();
+        assert(initial.length>500 && await page.$('#values td'));
+        if (template==='benchmark') await page.select('#metric','Peak RSS (GiB)');
+        if (template==='experiment') await page.click('#difference');
+        if (template==='math') {
+          assert(await page.$('.katex'));
+          await page.focus('#rate');
+          await page.keyboard.press('ArrowRight');
+        }
+        assert.notEqual(await chart(),initial);
+      }
+    }
     for (const doc of demo.docs) {
       await page.goto(url+'/'+doc.path);
       await page.waitForSelector('.fig svg.chart rect');

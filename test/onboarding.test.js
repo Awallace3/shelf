@@ -16,6 +16,19 @@ function setup(t) {
   return {cwd,cli};
 }
 
+test('templates stay unclassified until an author records a finding',t=>{
+  const {cwd,cli}=setup(t);
+  for (const name of ['experiment','benchmark','math','code-review']) {
+    const r=cli(['new',name+'.html','--template',name]);
+    assert.equal(r.status,0,r.stderr);
+  }
+  assert.equal(cli(['new','bad.html','--template','unknown']).status,1);
+  assert.equal(cli(['new','bad.html','--template','math','--clean']).status,1);
+  const {docs}=require('../lib/catalog').build(cwd);
+  assert.equal(docs.length,4);
+  for (const doc of docs) assert(!doc.informational && !doc.findings.length && doc.sections.length>=3);
+});
+
 test('guided setup escapes author text, records a finding and leaves other libraries alone',t=>{
   const {cwd,cli}=setup(t);
   const claim='Cost < 10 ms </script><script>alert(1)</script> & $&';

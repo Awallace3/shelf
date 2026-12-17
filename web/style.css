@@ -142,6 +142,7 @@ body:has(dialog[open]) { overflow:hidden }
 #edges .suggestion { stroke-dasharray:4 5; opacity:.3 }
 #dots circle { r:var(--radius); fill:currentColor; cursor:pointer; stroke:var(--page); stroke-width:1.25 }
 #dots circle:is(.selected,:hover,:focus-visible) { stroke:var(--ink); stroke-width:2.5; outline:none }
+#dots circle:focus-visible { stroke-width:4; stroke-dasharray:4 2 }
 .tracing #dots circle:not(.selected,.neighbor,:hover,:focus-visible) { opacity:.4 }
 .tracing #edges line:not(.active) { opacity:.08 }
 #edges .active { opacity:1; stroke:var(--ink); stroke-width:1.7 }
@@ -173,7 +174,7 @@ body:has(dialog[open]) { overflow:hidden }
 .project-row button:hover { text-decoration:none; color:var(--ink) }
 @media(max-width:820px) {
   .map-filters { padding:0 8px 8px; gap:4px }
-  .map-filters button,.map-filters select { font-size:13px; padding:5px }
+  .map-filters button,.map-filters select { font-size:13px; padding:5px; min-height:36px }
   #map-query { flex-basis:100%; font-size:16px }
   .top,.legend { padding:8px 10px; gap:5px; font-size:12px }
   .top strong { font-size:16px; margin:0 }
@@ -185,6 +186,7 @@ body:has(dialog[open]) { overflow:hidden }
   #info:not([hidden]) ~ * { display:none }
   .project-tools { padding:8px 16px 4px }
   .tools { padding:4px 8px 8px; gap:4px }
-  .tools button { padding:6px 8px; font-size:13px }
+  .tools button { padding:6px 8px; font-size:13px; min-height:36px; min-width:36px }
+  #info button,.project-row label,.project-row button { min-height:40px }
   .legend span { display:none }
 }

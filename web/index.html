@@ -73,7 +73,7 @@
   </div>
   <div class="workspace">
     <div class="plot">
-      <svg id="network" role="group" aria-label="Report map">
+      <svg id="network" role="group" aria-label="Report map" aria-describedby="map-help">
         <g id="world"><g id="regions"></g><g id="edges"></g><g id="dots"></g></g>
         <g id="labels" aria-hidden="true"></g>
       </svg>
@@ -88,7 +88,7 @@
       </div>
     </div>
     <aside>
-      <div id="info" hidden></div>
+      <div id="info" role="region" aria-label="Selected report" aria-live="polite" hidden></div>
       <div class="row project-tools">
         <strong>Projects</strong>
         <button class="subtle" id="all">All</button>
@@ -98,7 +98,7 @@
     </aside>
   </div>
   <div class="legend row spread">
-    <span>Drag to pan · Scroll or pinch for more labels · Select a dot to trace its links</span>
+    <span id="map-help">Drag to pan · Scroll or pinch to zoom · On a dot, use arrow keys to move and Enter to select</span>
     <label><input id="similar" type="checkbox"> Suggested links (dashed)</label>
   </div>
 </dialog>

@@ -17,6 +17,7 @@ Usage: shelf <command> [arguments] [--dir DIR]
   export DEST [--dir DIR]               Copy a portable library outside DIR
   export --dry-run [--json]             Review files, embedded data and sharing warnings
   new <file.html> [--title TITLE] [--clean]  Create a starter with or without examples
+      [--template experiment|benchmark|math|code-review]
   build [DIR]                           Write shelf.html next to your reports
   check [DIR]                           Validate metadata, graph and freshness
   search [terms] [--outcome positive|negative|inconclusive|na]
@@ -40,12 +41,14 @@ async function run() {
       'add-pr':{type:'string',multiple:true},
       version:{type:'boolean',short:'v'},
       'dry-run':{type:'boolean'},
+      template:{type:'string'},
       context:{type:'boolean'},clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }
   });
   if (values.version) return console.log(require('../package.json').version);
   if (!command || values.help || command==='help') return console.log(help);
   if (values['dry-run'] && command!=='export') throw Error('Use --dry-run with export');
+  if (values.template!==undefined && command!=='new') throw Error('Use --template with new');
   if (command==='start') {
     if (args.length!==1 || values.dir) throw Error('Use shelf start NEW_DIRECTORY');
     return require('../lib/start')(path.resolve(args[0]));
