@@ -6,6 +6,39 @@ SHELF turns a folder of HTML reports into a searchable library. Find the experim
 
 The CLI writes a single `shelf.html` alongside your reports. Open it in a browser or query the same snapshot from the terminal. Your original files stay untouched. No server, database, API key or model download is required.
 
+## Have your agent set up existing reports
+
+Give a local coding agent the paths to your HTML files or folders. They don't need to be in one place. Paste this prompt, replacing the example paths:
+
+> Set up SHELF for `~/Psi4`, `~/Plots` and `~/Downloads/notes.html`. Follow https://raw.githubusercontent.com/Awallace3/shelf/main/skills/shelf-setup/SKILL.md and use `npx --yes @awallace3/shelf@latest` if needed. Organize one library, keep my originals untouched, build and check it, then run `shelf serve` on loopback in the background. Verify the page and give me a clickable local URL. Don't publish anything.
+
+The agent needs local filesystem and terminal access, Node.js 22.12+ and npm. No global install or skill installation is necessary. If your agent can't fetch the instructions, paste the contents of [SKILL.md](https://github.com/Awallace3/shelf/blob/main/skills/shelf-setup/SKILL.md) with your paths.
+
+For one organized folder the agent builds in place. For scattered or loose reports it organizes **copies** in a new library, not a live sync. Open the `http://127.0.0.1:…` link on the machine running the agent. The saved `shelf.html` still works after the preview stops.
+
+### How folders become projects
+
+The directory containing `shelf.html` is the **library root**. Each folder directly below it is a **project**. Every deeper folder is a **subproject** of its parent. No tagging is required.
+
+```text
+SHELF-library/
+├── shelf.html
+├── overview.html              → General
+├── Psi4/                      → project
+│   ├── SCF/                   → subproject
+│   │   └── GPU/               → nested subproject
+│   │       └── timing.html
+│   └── DFHelper/
+│       └── memory.html
+└── Plots/
+    └── Water/
+        └── scan.htm
+```
+
+Select **Psi4** in the sidebar to see everything beneath it. In **Explore graph**, zoom into the Psi4 region and select the timing report to see `Psi4 / SCF / GPU`. The current checkout shows nested regions and full paths; npm `0.1.0-alpha.2` groups dots by their immediate folder within each project. Folders don't create evidence links. An explicit `project` in a report's metadata overrides the folder default.
+
+**Nested libraries:** Building a second `shelf.html` inside `Psi4/` makes `SCF` and `DFHelper` projects in that view. The parent still indexes the reports, not the generated child index. Build each separately. Exclusions apply only at the root being built, so repeat private exclusions in the parent. Explicit relationships to reports outside a child library won't resolve there. Open each index directly or run a separate `shelf serve` for each root.
+
 ## Install and try the Psi4 demo
 
 SHELF is in **alpha** on [npm](https://www.npmjs.com/package/@awallace3/shelf). You need **Node.js 22.12 or newer** and npm. Try the demo without a global install:
@@ -67,7 +100,7 @@ Filter reports awaiting review (`shelf search --status due`), replaced reports (
 
 ## Optional agent skills
 
-SHELF has no install hook. Choose the destination for your agent, then restart it. These commands copy `docs-html` and `shelf-search`. Existing folders and symlinks are never overwritten.
+SHELF has no install hook. Choose the destination for your agent, then restart it. `shelf-setup` organizes existing reports and starts a local preview, `docs-html` writes reports and `shelf-search` retrieves evidence. The published `0.1.0-alpha.2` includes only the latter two; use the [setup prompt](#have-your-agent-set-up-existing-reports) above or run `node bin/shelf.js skills install` from this checkout for all three. Existing folders and symlinks are never overwritten.
 
 ```sh
 shelf skills install                           # Codex: ~/.agents/skills
@@ -77,7 +110,7 @@ shelf skills install --dir ~/.pi/agent/skills  # Pi
 
 In `psi4-demo/`, try asking: “Use shelf-search to find the cost of the DFHelper speedup in PR 76. Cite the report and section, and don't count two descriptions of one measurement as replications.” Look for `dfhelper.html#cost` and the initialization times.
 
-After upgrading SHELF, run `shelf skills status` and then `shelf skills update` (use the same `--dir` for both). Only unmodified SHELF copies are upgraded. The command prints backup paths and skips custom folders and symlinks.
+After upgrading SHELF, run `shelf skills status`, `shelf skills install` for missing skills and `shelf skills update` for outdated ones (use the same `--dir` throughout). Only unmodified SHELF copies are upgraded. The command prints backup paths and skips custom folders and symlinks.
 
 ## Use your own reports
 
@@ -211,7 +244,7 @@ Add this optional data block to a report. `shelf new` already provides one. Use 
 **Explore graph** draws one dot per matching report. Search, date, tag, PR and outcome filters still apply. The graph starts with the sidebar project checked, or all projects if you haven't selected one. **Connections** takes you straight to a report.
 
 - Check projects to compare them. Dots, regions and checkboxes share a project color. **None** clears the selection so you can pick a few from a long list. **Fit selected** frames those regions. The target beside a project zooms to it.
-- Drag to pan. Scroll, pinch or use +/− to reveal folder or collection names, then individual report titles. **Locate a report** jumps to a dot. **Reset view** returns to the full map without changing your checkboxes.
+- Drag to pan. Scroll, pinch or use +/− to reveal subprojects inside their parent regions, then individual report titles. **Locate a report** jumps to a dot. **Reset view** returns to the full map without changing your checkboxes.
 - Tab into the map once. Arrow keys move between reports, Home and End jump to the first and last, and Enter or Space selects the focused dot. Escape closes the graph.
 - Select a dot to trace its connections, read findings or follow the arrows to neighboring reports. Click the background to clear the selection. By default the map shows report links and authored relationships. **Suggested links** adds short-dashed text similarities, not evidence.
 - **Find within graph** narrows titles, paths, projects, tags and matching claims. Choose a link type to isolate those edges. Green lines show support and red long dashes show contradictions. **Timeline** lists visible reports oldest first with their outgoing links. **Save SVG** downloads the map at the current zoom without embedding the search index.

@@ -32,9 +32,10 @@ test('only explicit install copies complete skills, even in an interactive termi
   assert.equal(run([]).stderr,'');
   assert.equal(run(['build','--dir',path.resolve(dir,'../..')]).stderr,'');
   assert(!fs.existsSync(dir));
-  assert.equal(JSON.parse(run(['skills','install','--json']).stdout).installed.length,2);
-  for (const name of ['docs-html/SKILL.md','docs-html/template.html','docs-html/code-diffs.md','shelf-search/SKILL.md'])
+  assert.equal(JSON.parse(run(['skills','install','--json']).stdout).installed.length,3);
+  for (const name of ['docs-html/SKILL.md','docs-html/template.html','docs-html/code-diffs.md','shelf-search/SKILL.md','shelf-setup/SKILL.md'])
     assert.ok(fs.existsSync(path.join(dir,name)));
+  assert.match(fs.readFileSync(path.join(dir,'shelf-setup/SKILL.md'),'utf8'),/^---\nname: shelf-setup\n/);
 });
 
 test('existing custom skills and symlinks are never overwritten',t=>{
@@ -45,18 +46,27 @@ test('existing custom skills and symlinks are never overwritten',t=>{
   fs.symlinkSync(original,path.join(dir,'shelf-search'),'junction');
   const result=JSON.parse(run(['skills','install','--json']).stdout);
   assert.equal(result.skipped.length,2);
-  assert.deepEqual(JSON.parse(run(['skills','update','--json']).stdout).map(r=>r.state),['custom','custom']);
+  assert.deepEqual(JSON.parse(run(['skills','update','--json']).stdout).map(r=>r.state),['custom','custom','current']);
   assert.deepEqual(fs.readdirSync(original),['SKILL.md']);
   assert.equal(fs.readFileSync(path.join(original,'SKILL.md'),'utf8'),'custom');
   const other=path.join(dir,'elsewhere');
-  assert.equal(JSON.parse(run(['skills','install','--dir',other,'--json']).stdout).installed.length,2);
+  assert.equal(JSON.parse(run(['skills','install','--dir',other,'--json']).stdout).installed.length,3);
+});
+
+test('two-skill installations can add setup without replacing existing skills',t=>{
+  const {dir,run}=sandbox(t);
+  run(['skills','install']);
+  const setup=path.join(dir,'shelf-setup');
+  fs.rmSync(setup,{recursive:true});
+  assert.match(run(['skills','update']).stdout,/shelf-setup: missing[\s\S]*shelf skills install/);
+  assert.deepEqual(JSON.parse(run(['skills','install','--json']).stdout).installed,[setup]);
 });
 
 test('managed upgrades preserve a backup and refuse local edits',t=>{
   const {dir,run}=sandbox(t);
   const rows=cmd=>JSON.parse(run(['skills',cmd,'--json']).stdout);
   rows('install');
-  assert.deepEqual(rows('status').map(r=>r.state),['current','current']);
+  assert.deepEqual(rows('status').map(r=>r.state),['current','current','current']);
   const target=path.join(dir,'shelf-search');
   const file=path.join(target,'SKILL.md');
   fs.writeFileSync(file,'previous');

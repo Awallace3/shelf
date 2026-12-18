@@ -7,6 +7,8 @@ description: Write or revise a portable, interactive HTML report for humans and 
 
 Start from `shelf new <project>/<topic>-YYYY-MM-DD.html --title "..."` in the library root. This renders [template.html](template.html) with math, fonts and syntax highlighting embedded. If working from a checkout, use `node /path/to/shelf/bin/shelf.js` instead of `shelf`. The raw template uses CDN assets; prefer the CLI for offline reports. Never overwrite an existing report to start a new one.
 
+Choose the folder first: the first directory below the library root is the project, and each deeper directory is a subproject in **Explore graph**. For example, `Psi4/SCF/GPU/timing.html` belongs under `Psi4 → SCF → GPU`. Root reports default to General. Keep `project` aligned with the folder unless deliberately overriding it. To organize existing reports, start with `shelf-setup`.
+
 Choose `--template experiment` for paired observations, `--template benchmark` for time and memory, `--template math` for a parameterized equation, or `--template code-review` for an annotated diff. Use `--clean` instead when the examples don't fit. Replace all illustrative values, labels and captions before recording findings. These starters intentionally omit `findings` until classified.
 
 ## Make the result discoverable

@@ -34,6 +34,11 @@ async function test() {
     }
     build(archive);
     files.set('/archive',read('archive/shelf.html'));
+    const nested=path.join(temp,'nested');
+    fs.mkdirSync(path.join(nested,'Psi4','SCF','GPU'),{recursive:true});
+    fs.writeFileSync(path.join(nested,'Psi4','SCF','GPU','timing.html'),'<title>Timing</title>');
+    build(nested);
+    files.set('/nested',read('nested/shelf.html'));
     for (const doc of demo.docs) files.set('/'+doc.path,read(doc.path));
     files.set('/trial',read('trial.html'));
     files.set('/clean',read('clean.html'));
@@ -217,6 +222,15 @@ async function test() {
     assert(await page.$('#labels .report'));
     assert.equal(await dots(),160);
     await shot('archive-phone');
+    await page.keyboard.press('Escape');
+    await page.goto(url+'/nested');
+    await page.waitForSelector('article');
+    await page.click('#graph');
+    await page.waitForSelector('#regions.detail .folder',{visible:true});
+    assert.equal(await page.$$eval('#regions .folder',els=>els.length),2);
+    assert.deepEqual(await page.$$eval('#labels .directory',els=>els.map(e=>e.textContent)),['SCF','GPU']);
+    await page.select('#focus','0');
+    assert.match(await page.$eval('#info',e=>e.textContent),/Psi4 \/ SCF \/ GPU/);
     await page.keyboard.press('Escape');
     for (const template of ['experiment','benchmark','math','code-review']) {
       await page.goto(url+'/'+template);

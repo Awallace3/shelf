@@ -60,6 +60,7 @@
   <div id="results"></div>
   <button id="more" hidden>Show more</button>
   <footer><details><summary>About the index</summary>
+    <p>By default, folders under the library root are projects. Deeper folders are subprojects. Root reports belong to General. A report can set its own project in metadata.</p>
     <p>Search has:pr, pr:42, owner/repo#42 or a GitHub pull request URL. Click a PR tag to filter or its arrow to open GitHub.</p>
     <p>Press / to search, then ↓ or ↑ to move between reports and Enter to open. Double quotes require a matching phrase. The last seven days include today. Bookmarks and saved filters stay in this browser.</p>
     <p>Authors label individual findings. Use the graph to follow report links, or switch on suggested links to explore similarities.</p>
@@ -106,7 +107,7 @@
     </aside>
   </div>
   <div class="legend row spread">
-    <span id="map-help">Drag to pan · Scroll or pinch to zoom · On a dot, use arrow keys to move and Enter to select</span>
+    <span id="map-help">Zoom into projects to see subprojects · Drag to pan · On a dot, use arrow keys to move and Enter to select</span>
     <label><input id="similar" type="checkbox"> Suggested links (dashed)</label>
   </div>
 </dialog>

@@ -3,6 +3,20 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {reportMap,mapBounds}=require('../lib/graph');
 
+test('subprojects nest under all ancestors and distinguish repeated folder names',()=>{
+  const docs=['Psi4/intro.html','Psi4/SCF/setup.html','Psi4/SCF/GPU/timing.html','Psi4/DF/GPU/timing.html']
+    .map(path=>({path,project:'Psi4'}));
+  const {points,projects:[project]}=reportMap(docs,[]);
+  assert.deepEqual(points.map(p=>p.group.trail.join('/')),['Psi4','Psi4/SCF','Psi4/SCF/GPU','Psi4/DF/GPU']);
+  assert.equal(project.groups.length,4);
+  for (const group of project.groups) {
+    const parent=group.trail.length===2?project:project.groups.find(g=>g.name===group.trail[1]);
+    assert.ok(Math.hypot(group.x-parent.x,group.y-parent.y)+group.r<parent.r);
+    for (const point of points)
+      assert.equal(Math.hypot(point.x-group.x,point.y-group.y)<group.r,group.ids.includes(point.i));
+  }
+});
+
 test('all reports have deterministic positions inside disjoint project regions',()=>{
   const docs=Array.from({length:800},(_,i)=>({
     project:'Project '+(i%23),path:`p${i%23}/folder-${i%5}/${i}.html`

@@ -31,6 +31,23 @@ function fixture(t) {
   return {root,dest};
 }
 
+test('nested indexes share reports but have independent project roots and preview scopes',async t=>{
+  const {root}=fixture(t);
+  const child=path.join(root,'Psi4');
+  fs.mkdirSync(path.join(child,'SCF'),{recursive:true});
+  fs.writeFileSync(path.join(child,'SCF','test.html'),'<title>Run</title>');
+  build(child);
+  build(root);
+  assert.deepEqual(load(child).docs.map(d=>[d.path,d.project]),[['SCF/test.html','SCF']]);
+  assert.deepEqual(load(root).docs.map(d=>[d.path,d.project]),[['Psi4/SCF/test.html','Psi4'],['keep me.html','General']]);
+  const server=serve(root,0);
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const url=`http://127.0.0.1:${server.address().port}/Psi4/`;
+  assert.equal((await fetch(url+'SCF/test.html')).status,200);
+  assert.equal((await fetch(url+'shelf.html')).status,404);
+});
+
 test('init and export do not overwrite files or copy unrelated material',t=>{
   const {root,dest}=fixture(t);
   assert.throws(()=>init(root),/EEXIST/);

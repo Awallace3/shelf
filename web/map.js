@@ -147,7 +147,7 @@ function createMap({docs,edges},model) {
       regionLabel(p,p.name,p.x*scale+tx,p.y*scale+ty,p.r*scale,'project');
     }
     if (scale>=.85) for (const p of regions) for (const g of p.groups) {
-      if (p.groups.length>1 && g.label && g.ids.some(i=>visible.has(i)))
+      if (g.ids.some(i=>visible.has(i)))
         regionLabel(p,g.label,g.x*scale+tx,g.y*scale+ty,g.r*scale,'directory');
     }
     if (scale>=1.35 || visible.size<=12) {
@@ -161,7 +161,7 @@ function createMap({docs,edges},model) {
     if (info.hidden) return;
     const doc=docs[focus], point=points[focus];
     const top=el('div','','row spread');
-    top.append(el('span',[doc.project,doc.collection||point.group.label].filter(Boolean).join(' / ')),
+    top.append(el('span',point.group.trail.join(' / ')),
       button('✕',()=>{
         const dot=$('dots').querySelector('.selected');
         choose(undefined);
@@ -248,8 +248,8 @@ function createMap({docs,edges},model) {
     select.replaceChildren(new Option('Locate a report…',''));
     for (const p of regions) {
       outlines.set(p,tint(shape($('regions'),'circle',{class:'region',cx:p.x,cy:p.y,r:p.r}),p));
-      if (p.groups.length>1) for (const g of p.groups) {
-        if (g.ids.length>1 && g.ids.some(i=>visible.has(i)))
+      for (const g of p.groups) {
+        if (g.ids.some(i=>visible.has(i)))
           tint(shape($('regions'),'circle',{class:'folder',cx:g.x,cy:g.y,r:g.r}),p);
       }
     }
@@ -262,7 +262,8 @@ function createMap({docs,edges},model) {
       const doc=docs[i],point=points[i];
       const dot=tint(shape($('dots'),'circle',{'data-i':i,cx:point.x,cy:point.y,
         role:'button',tabindex:-1,'aria-label':doc.title}),point.project);
-      shape(dot,'title',{}).textContent=doc.project+' · '+doc.title;
+      const trail=point.group.trail.join(' / ');
+      shape(dot,'title',{}).textContent=trail+' · '+doc.title;
       dot.onfocus=()=>{
         $('dots').querySelector('[tabindex="0"]')?.setAttribute('tabindex',-1);
         dot.setAttribute('tabindex',0);
@@ -279,7 +280,7 @@ function createMap({docs,edges},model) {
           Home:first,End:last}[e.key];
         if (next) { e.preventDefault(); next.focus({preventScroll:true}); }
       };
-      select.add(new Option(doc.project+' / '+doc.title,i));
+      select.add(new Option(trail+' / '+doc.title,i));
     }
     chronology();
     choose(focus);

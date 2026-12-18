@@ -7,6 +7,8 @@ description: Search a SHELF experiment library for prior results, negative evide
 
 Use the existing `shelf.html` snapshot, from its directory or via `--dir`. If absent or stale, request or perform an authorized rebuild. Building includes untracked HTML too.
 
+For scattered directories without a library, use `shelf-setup` first. By default `Psi4/SCF/GPU/timing.html` belongs to project `Psi4` and nested subprojects `SCF → GPU`. Use `--project Psi4` and check returned paths for the subproject. Root reports default to General; explicit `project` metadata wins. Folder proximity in the graph is not evidence of a relationship.
+
 ```sh
 shelf search "cache" --outcome negative --json
 shelf search "cache" --outcome positive --json

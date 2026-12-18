@@ -113,6 +113,7 @@ async function run() {
     if (args.length===1 && ['status','update'].includes(args[0])) {
       const rows=skills.status(values.dir?root:undefined,args[0]==='update');
       const lines=rows.map(r=>`${r.name}: ${r.state}${r.backup?' (backup: '+r.backup+')':''}`);
+      if (rows.some(r=>r.state==='missing')) lines.push('Run shelf skills install with the same --dir to add missing skills.');
       if (rows.some(r=>r.state==='outdated')) lines.push('Run shelf skills update with the same --dir to upgrade.');
       return console.log(values.json?JSON.stringify(rows):lines.join('\n'));
     }
