@@ -54,6 +54,7 @@
   <div class="row spread" id="summary">
     <strong id="count" role="status">Opening library…</strong>
     <button id="stars" aria-pressed="false">★ Bookmarks</button>
+    <button id="export" aria-haspopup="dialog">Export</button>
     <button id="save" class="subtle" hidden>Save search</button>
     <button id="clear" class="subtle" hidden>Clear filters</button>
   </div>
@@ -68,6 +69,28 @@
   </details></footer>
   </main>
 </div>
+<dialog id="selection" aria-labelledby="selection-heading">
+  <div class="row spread">
+    <strong id="selection-heading">Select reports</strong>
+    <button id="selection-close" autofocus>Close ✕</button>
+  </div>
+  <p id="selection-help"></p>
+  <div class="row spread">
+    <button id="selection-all">Select all matches</button>
+    <button id="selection-clear" class="subtle">Clear selection</button>
+    <span id="selection-count" role="status"></span>
+  </div>
+  <div id="selection-list"></div>
+  <div id="selection-review" hidden>
+    <label class="row">Library title <input id="selection-title" value="Shared reports"></label>
+    <p>The JSON lists paths, not report contents. Add supporting files to <code>assets</code> and review the ZIP contents from this library’s root:</p>
+    <code>shelf export --select shelf-selection.json --dry-run</code>
+  </div>
+  <div class="row spread">
+    <button id="selection-back">Change filters</button>
+    <button id="selection-next">Review selection</button>
+  </div>
+</dialog>
 <dialog aria-labelledby="graph-heading" id="map">
   <div class="row top">
     <strong id="graph-heading">Idea graph</strong>

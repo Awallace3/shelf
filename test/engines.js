@@ -17,6 +17,13 @@ async function smoke(engine,url) {
     await page.fill('#q','pr:Awallace3/psi4#76');
     await page.selectOption('#outcome','negative');
     await page.waitForFunction(()=>document.querySelectorAll('article').length===2);
+    await page.click('#export');
+    await page.click('#selection-all');
+    await page.click('#selection-next');
+    assert.equal(await page.locator('#selection-list input:checked').count(),2);
+    await page.keyboard.type('Trade-offs / DFHelper');
+    assert.equal(await page.inputValue('#selection-title'),'Trade-offs / DFHelper');
+    await page.keyboard.press('Escape');
     await page.click('#graph');
     assert.equal(await page.locator('#dots circle').count(),2);
     await page.keyboard.press('Escape');

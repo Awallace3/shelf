@@ -70,6 +70,73 @@ function notices(item,doc) {
   }
 }
 
+// A static snapshot can name the files to export, but can't read the live
+// reports or their dependencies. Keep choices in this tab, not in bookmarks.
+function exportPicker(docs) {
+  const dialog=$('selection'), selected=new Set(), title=$('selection-title');
+  const list=$('selection-list'), next=$('selection-next');
+  let matches,review=false;
+  function update() {
+    $('export').textContent=selected.size?`Export (${selected.size})`:'Export';
+    $('selection-count').textContent=`${selected.size} selected`;
+    $('selection-clear').disabled=!selected.size;
+    next.disabled=!selected.size || (review && !title.value.trim());
+  }
+  function show(revising) {
+    review=revising;
+    $('selection-heading').textContent=review?'Review selection':'Select reports';
+    $('selection-help').textContent=review?
+      'The ZIP will contain whole reports, even if you filtered by a single finding. Uncheck anything you want to leave out.':
+      'Choose from all matching reports, including those below Show more. Close to change filters without losing your selection.';
+    $('selection-review').hidden=!review;
+    $('selection-back').textContent=review?'Back':'Change filters';
+    next.textContent=review?'Download selection JSON':'Review selection';
+    const all=$('selection-all');
+    all.hidden=review;
+    all.disabled=!matches.length;
+    all.textContent=matches.length===1?'Select 1 match':`Select all ${matches.length} matches`;
+    const rows=review?docs.filter(d=>selected.has(d.path)):matches;
+    list.replaceChildren(...rows.map(doc=>{
+      const label=el('label'),check=el('input'),text=el('span',doc.title);
+      check.type='checkbox';
+      check.checked=selected.has(doc.path);
+      check.onchange=()=>{
+        if (check.checked) selected.add(doc.path);
+        else selected.delete(doc.path);
+        update();
+      };
+      text.append(el('small',doc.path));
+      label.append(check,text);
+      return label;
+    }));
+    list.scrollTop=0;
+    update();
+  }
+  $('selection-close').onclick=()=>dialog.close();
+  $('selection-back').onclick=()=>review?show(false):dialog.close();
+  $('selection-all').onclick=()=>{
+    for (const row of matches) selected.add(row.path);
+    show(false);
+  };
+  $('selection-clear').onclick=()=>{selected.clear();show(false);};
+  title.oninput=update;
+  next.onclick=()=>{
+    if (!review) { show(true); title.focus(); title.select(); return; }
+    const reports=docs.filter(d=>selected.has(d.path)).map(d=>d.path);
+    const manifest={title:title.value.trim(),reports,assets:[]};
+    const a=el('a');
+    a.download='shelf-selection.json';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)+'\n'],{type:'application/json'}));
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };
+  return rows=>{
+    matches=rows;
+    show(!rows.length && selected.size>0);
+    dialog.showModal();
+  };
+}
+
 async function start() {
   const bytes=Uint8Array.from(atob(JSON.parse($('catalog').textContent)),c=>c.charCodeAt(0));
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -299,6 +366,8 @@ async function start() {
     list();
   }
   $('more').onclick=()=>{limit+=24; list();};
+  const pick=exportPicker(docs);
+  $('export').onclick=()=>{clearTimeout(timer);refresh();pick(matches);};
   $('graph').onclick=()=>graph();
   $('close').onclick=()=>$('map').close();
   $('stars').onclick=()=>{starred=!starred;refresh();};
@@ -311,7 +380,7 @@ async function start() {
     $(id).oninput=()=>{clearTimeout(timer); timer=setTimeout(refresh,id==='q'?100:0);};
   }
   document.onkeydown=e=>{
-    if ($('map').open) return;
+    if ($('map').open || $('selection').open) return;
     if ((e.target===$('q') || e.target.matches('.heading')) && ['ArrowDown','ArrowUp'].includes(e.key)) {
       e.preventDefault();
       if (e.target===$('q')) {clearTimeout(timer);refresh();}

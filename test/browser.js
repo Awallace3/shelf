@@ -67,6 +67,15 @@ async function test() {
     const shot=async name=>{
       if (process.env.SCREENSHOTS) await page.screenshot({path:path.join(process.env.SCREENSHOTS,name+'.png')});
     };
+    const downloaded=name=>new Promise((resolve,reject)=>{
+      const file=path.join(temp,name), deadline=Date.now()+5000;
+      function ready() {
+        if (fs.existsSync(file)) return resolve(read(name));
+        if (Date.now()>=deadline) return reject(Error(`No ${name} download`));
+        setTimeout(ready,50);
+      }
+      ready();
+    });
     await page.setViewport({width:1260,height:820});
     await page.goto(url);
     await page.waitForSelector('article');
@@ -78,7 +87,29 @@ async function test() {
     await page.click('article .star');
     await page.click('#stars');
     assert.equal(await page.$$eval('article',els=>els.length),1);
+    const first=await page.$eval('article .path',el=>el.textContent);
+    await page.click('#export');
+    assert.equal(await page.$eval('#selection-next',el=>el.disabled),true);
+    await page.click('#selection-all');
+    await page.click('#selection-back');
     await page.click('#save');
+    await page.click('#clear');
+    await page.click('#export');
+    assert.equal(await page.$$eval('#selection-list input:checked',els=>els.length),1);
+    await page.click('#selection-list input:not(:checked)');
+    await page.click('#selection-next');
+    assert.equal(await page.$$eval('#selection-list input',els=>els.length),2);
+    await page.keyboard.type('Study / review');
+    assert(await page.$('#selection-title:focus'));
+    const keep=await page.$$eval('#selection-list label', (rows,first)=>{
+      const omitted=rows.find(l=>l.querySelector('small').textContent!==first);
+      omitted.click();
+      return rows.find(l=>l.querySelector('input').checked).querySelector('small').textContent;
+    },first);
+    assert.equal(keep,first);
+    await page.click('#selection-next');
+    assert.deepEqual(JSON.parse(await downloaded('shelf-selection.json')),{title:'Study / review',reports:[first],assets:[]});
+    await page.keyboard.press('Escape');
     await page.goto(url);
     await page.waitForSelector('#saved button');
     await page.click('#saved button');
@@ -138,17 +169,7 @@ async function test() {
     await page.select('#edge-type','');
     await page.click('#reset-map');
     await page.click('#export-map');
-    await new Promise((resolve,reject)=>{
-      const timeout=setTimeout(()=>reject(Error('No SVG download')),5000);
-      const ready=()=>{
-        const file=path.join(temp,'shelf-graph.svg');
-        if (!fs.existsSync(file)) return setTimeout(ready,50);
-        clearTimeout(timeout);
-        resolve();
-      };
-      ready();
-    });
-    assert.match(read('shelf-graph.svg'),/<svg .*xmlns=/);
+    assert.match(await downloaded('shelf-graph.svg'),/<svg .*xmlns=/);
     assert.doesNotMatch(read('shelf-graph.svg'),/<script|id="catalog"/);
     const node='#dots [aria-label="Cold cache replay"]';
     const position=()=>page.$eval(node,n=>[n.getBoundingClientRect().x,n.getBoundingClientRect().y]);
@@ -207,6 +228,14 @@ async function test() {
     await page.keyboard.press('Escape');
     await page.goto(url+'/archive');
     await page.waitForSelector('article');
+    await page.click('#export');
+    await page.click('#selection-all');
+    await page.click('#selection-next');
+    assert.equal(await page.$$eval('#selection-list input:checked',els=>els.length),160);
+    assert(await page.$eval('#selection',el=>el.scrollWidth<=el.clientWidth));
+    await page.click('#selection-clear');
+    assert.equal(await page.$eval('#selection-next',el=>el.disabled),true);
+    await page.keyboard.press('Escape');
     await page.click('#coverage summary');
     await page.waitForSelector('#coverage [aria-label="All projects: No metadata (160)"]');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

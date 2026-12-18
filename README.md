@@ -201,7 +201,13 @@ shelf watch                      # rebuild on edits, Ctrl+C to stop
 
 ### Share a selection as a ZIP
 
-**Source checkout only until the next npm release.** Use `node /path/to/shelf/bin/shelf.js` instead of `shelf`. For a coworker who needs only a few reports, make a `selection.json` outside your library. Use exact paths relative to the library root, not search terms or globs:
+**Source checkout only until the next npm release.** Use `node /path/to/shelf/bin/shelf.js` instead of `shelf`. Rebuild old indexes to see **Export**.
+
+1. Search or filter the library, then choose **Export**. Check individual reports or select all matches, including results below **Show more**. Use **Change filters** to add reports from another search. Choices last until you reload or clear the selection; they don't change your bookmarks.
+2. Choose **Review selection**, check the paths, give the library a title and **Download selection JSON**. This downloads a list of report paths, not the reports themselves. Paths are relative to the current library, so use the same root for the CLI.
+3. Run a dry run. Review the warnings and add any required assets and licenses to the JSON. Rerun after each change. The CLI lists missing relative references from HTML and listed stylesheets, including CSS imports, images and fonts. It does **not** read or copy those files until you list them.
+
+You can also write `shelf-selection.json` by hand. Use exact paths, not search terms or globs:
 
 ```json
 {
@@ -211,14 +217,16 @@ shelf watch                      # rebuild on edits, Ctrl+C to stop
 }
 ```
 
-From the library root, review the list before writing anything:
+From the library root, point to the downloaded file. Replace `DIGEST` with the printed selection digest:
 
 ```sh
-shelf export --select ../selection.json --dry-run
-shelf export ../experiments.zip --select ../selection.json --expect DIGEST
+shelf export --select ~/Downloads/shelf-selection.json --dry-run
+shelf serve --select ~/Downloads/shelf-selection.json --expect DIGEST --port 0
+# Check the printed local URL, then stop the preview with Ctrl+C.
+shelf export ../experiments.zip --select ~/Downloads/shelf-selection.json --expect DIGEST
 ```
 
-Replace `DIGEST` with the printed selection digest. `--expect` is optional but rejects changes since review. `--dry-run --json` includes file sizes and SHA-256 hashes. The destination must be a new ZIP outside the library. Extract the whole ZIP and open `shelf.html` to test it; the recipient doesn't need SHELF.
+Unlike a normal `serve`, `serve --select` previews the exact files intended for the ZIP, including listed assets. It keeps those bytes in memory and never serves unlisted files. This is **not** a sandbox: only open trusted reports. `--expect` is optional but rejects changes since review. `--dry-run --json` includes file sizes, SHA-256 hashes and `missingAssets` where applicable. The destination must be a new ZIP outside the library. Extract the whole ZIP and open `shelf.html` to test it; the recipient doesn't need SHELF.
 
 Selection uses the last index as a list of eligible report paths, **not** a recursive scan. It reads those live HTML files and makes a single new index. It does not copy the source catalog, child indexes, configuration, backfilled metadata or search vectors. Only explicit report metadata and links between the selected reports contribute to the new graph.
 

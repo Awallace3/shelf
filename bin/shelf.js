@@ -12,6 +12,7 @@ Usage: shelf <command> [arguments] [--dir DIR]
   start DIR                            Guided first report in a new library
   init [DIR] [--title TITLE]             Create a library configuration
   serve [DIR] [--port N]                Preview indexed HTML on loopback
+  serve [DIR] --select FILE.json [--expect DIGEST]  Preview only the selected ZIP contents
   watch [DIR]                           Rebuild whenever reports change
   doctor [DIR] [--json]                 Check links, IDs, metadata and freshness
   coverage [DIR] [--project NAME] [--json]  Audit metadata in the last snapshot
@@ -53,8 +54,8 @@ async function run() {
   });
   if (values.version) return console.log(require('../package.json').version);
   if (!command || values.help || command==='help') return console.log(help);
-  if (values.select!==undefined && (command!=='export' || !values.select)) throw Error('Use --select FILE.json with export');
-  if (values.expect!==undefined && (!values.select || values['dry-run'])) throw Error('Use --expect when exporting a selection');
+  if (values.select!==undefined && (!['export','serve'].includes(command) || !values.select)) throw Error('Use --select FILE.json with export or serve');
+  if (values.expect!==undefined && (!values.select || values['dry-run'])) throw Error('Use --expect with a selection preview or ZIP');
   if (values['dry-run'] && !['export','meta'].includes(command)) throw Error('Use --dry-run with export or meta');
   if (values.approve!==undefined && command!=='meta') throw Error('Use --approve with meta');
   if (values.template!==undefined && command!=='new') throw Error('Use --template with new');
@@ -98,7 +99,7 @@ async function run() {
       return console.log(`Created ${path.join(root,'shelf.config.json')}. Run shelf build after adding reports.`);
     }
     if (command==='watch') return watch(root,c=>console.log(`Built ${c.docs.length} reports`),e=>console.error(e.message));
-    if (command==='serve') return preview(root,Number(values.port??8080));
+    if (command==='serve') return preview(root,Number(values.port??8080),values);
     if (command==='export') {
       if (values.select) {
         if (args.length>1 || (!values['dry-run'] && !args.length)) throw Error('Use export --select FILE.json with --dry-run or DEST.zip');

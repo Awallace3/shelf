@@ -126,6 +126,17 @@ dialog { --line:var(--axis); --paper:var(--surface-1); --ink:var(--text-primary)
   border-radius:16px; background:var(--paper); color:var(--ink) }
 dialog::backdrop { background:#0009 }
 body:has(dialog[open]) { overflow:hidden }
+#selection { width:min(640px,94vw); padding:18px; font-size:15px; overflow-wrap:anywhere }
+#selection p { margin:10px 0; color:var(--sub) }
+#selection-list { max-height:38dvh; overflow:auto; margin:14px 0; border-block:1px solid var(--line) }
+#selection-list label { display:flex; gap:10px; padding:9px 6px; align-items:baseline; color:var(--ink) }
+#selection-list label:hover { background:var(--grid) }
+#selection-list input { flex:none; accent-color:var(--accent) }
+#selection-list small { display:block; font:13px/1.5 ui-monospace,monospace; color:var(--muted) }
+#selection-review { margin-bottom:16px }
+#selection-title { flex:1; padding:6px; font-size:16px }
+#selection-next { color:var(--accent); border-color:currentColor }
+#selection-next:disabled { opacity:.55 }
 .top,.legend { padding:12px 18px; font-size:14px }
 .top strong { font-size:18px; margin-right:10px }
 #graph-stats,.legend,.tools span { color:var(--muted) }

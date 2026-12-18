@@ -4,7 +4,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const {unzipSync}=require('fflate');
+const {once}=require('node:events');
 const {build,load}=require('../lib/catalog');
+const {serve}=require('../lib/workspace');
 const select=require('../lib/selected');
 
 function fixture(t) {
@@ -81,4 +83,51 @@ test('a self-contained selection can be rebuilt independently of the original li
     fs.writeFileSync(dest,bytes);
   }
   assert.doesNotThrow(()=>build(copy,true));
+});
+
+test('review names omitted HTML and CSS resources without probing or copying them',t=>{
+  const {root,manifest,list,put}=fixture(t);
+  put('papers/a.html',`<link href="layout.css" rel="stylesheet">
+    <style>.hero{background:url("../images/a b.png?key=not-for-output")}</style>
+    <script src="../scripts/tool.js#part"></script><img src="../images/a%20b.png">
+    <img src="/home/not-for-output"><img src="../../not-for-output">
+    <img src="https://not-for-output.example/a"><img src="../.not-for-output">`);
+  put('papers/layout.css',`@import url("colors.css"); @import 'print.css';
+    @font-face{src:url(../fonts/font.woff2?v=not-for-output)}
+    body{background:url(../figure.png)} .x{background:url(data:image/png;base64,QUJD)}`);
+  list(['papers/a.html'],['papers/layout.css','figure.png']);
+  const {plan}=select(root,manifest);
+  assert.deepEqual(plan.files[0].missingAssets,['images/a b.png','scripts/tool.js']);
+  assert.deepEqual(plan.files[1].missingAssets,['papers/colors.css','papers/print.css','fonts/font.woff2']);
+  assert.match(plan.files[0].warnings.join(' '),/Remote/);
+  assert.doesNotMatch(JSON.stringify(plan),/not-for-output/);
+  assert.equal(plan.files.length,6);
+});
+
+test('selection preview serves only the reviewed bytes, with asset MIME types and no source scan',async t=>{
+  const {root,manifest,list,put,zip}=fixture(t);
+  put('papers/theme.css','p{color:blue}');
+  put('chart.js','// trusted');
+  list(['papers/a.html'],['papers/theme.css','figure.png','chart.js']);
+  const {plan,write}=select(root,manifest);
+  write(zip);
+  const entries=unzipSync(fs.readFileSync(zip));
+  const options={select:manifest,expect:plan.digest};
+  const server=serve(root,0,options);
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const url=`http://127.0.0.1:${server.address().port}/`;
+  put('papers/a.html','Changed after preview');
+  put('chart.js','// modified');
+  assert.throws(()=>serve(root,0,options),/changed/);
+  for (const [file,bytes] of Object.entries(entries)) {
+    const response=await fetch(url+file);
+    assert.equal(response.status,200);
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()),bytes);
+  }
+  for (const [name,type] of [['','text/html'],['chart.js','text/javascript'],['papers/theme.css','text/css'],['figure.png','image/png']])
+    assert.equal((await fetch(url+name,{method:'HEAD'})).headers.get('content-type').split(';')[0],type);
+  for (const file of ['other.html','unindexed.html','papers/b.htm','constructor','%2e%2e%2flist.json'])
+    assert.equal((await fetch(url+file)).status,404);
+  assert.equal((await fetch(url,{method:'POST'})).status,403);
 });
