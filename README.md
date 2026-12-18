@@ -8,10 +8,10 @@ The CLI writes a single `shelf.html` alongside your reports. Open it in a browse
 
 ## Install and try the Psi4 demo
 
-With **Node.js 22.12 or newer** and npm:
+These instructions require **0.1.0-alpha.2 or later**, Node.js 22.12 or newer and npm. Check `npm view @awallace3/shelf dist-tags` before installing. If `latest` still points to `0.0.0-stage`, that placeholder has no CLI. Use a source checkout (`npm ci`, then `npm link`) or install the trial tarball with `npm install -g ./awallace3-shelf-0.1.0-alpha.2.tgz` instead.
 
 ```sh
-npm install -g @awallace3/shelf@alpha
+npm install -g @awallace3/shelf
 shelf --version
 shelf demo
 ```
