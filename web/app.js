@@ -59,6 +59,15 @@ function notices(item,doc) {
     note.append(link({path},path));
     item.append(note);
   }
+  if (doc.outside?.length) {
+    const details=el('details','','outside');
+    details.append(el('summary',`Across libraries (${doc.outside.length})`));
+    for (const edge of doc.outside) {
+      const text=`${edge.incoming?'←':'→'} ${edge.relation} · ${edge.path}`;
+      details.append(link(edge,text));
+    }
+    item.append(details);
+  }
 }
 
 async function start() {
@@ -68,6 +77,18 @@ async function start() {
   const {docs,title}=catalog, model=library(catalog);
   if (title!=='SHELF') $('name').textContent=title;
   document.title=title;
+  const nav=$('libraries');
+  if (catalog.parent || catalog.children?.length) {
+    nav.hidden=false;
+    if (catalog.parent) nav.append(link(catalog.parent,'↑ '+catalog.parent.title));
+    if (catalog.children?.length) nav.append(el('span','Child libraries'));
+    for (const child of catalog.children||[]) {
+      const a=link(child,child.title);
+      a.append(el('small',String(child.reports)));
+      a.title=child.path;
+      nav.append(a);
+    }
+  }
   function theme(light) {
     document.documentElement.dataset.theme=light?'light':'dark';
     $('theme').textContent=light?'Dark':'Light';
@@ -117,7 +138,9 @@ async function start() {
   };
   let project=params.get('project')||'';
   let starred=params.get('stars')==='1', terms=new Set();
-  for (const name of [...new Set(catalog.edges.map(e=>e.relation))].sort())
+  const relations=new Set(catalog.edges.map(e=>e.relation));
+  for (const doc of docs) for (const edge of doc.outside||[]) relations.add(edge.relation);
+  for (const name of [...relations].sort())
     $('relation').add(new Option(name,name));
   function savedSearches() {
     $('saved').replaceChildren();
@@ -210,7 +233,7 @@ async function start() {
     if (r.suggested) meta.append(el('span','Suggested match'));
     meta.append(el('time',r.created));
     item.append(meta,link(r,r.title,'','heading'));
-    notices(item,r);
+    notices(item,docs[r.i]);
     for (const f of r.findings.slice(0,3)) item.append(finding(r,f));
     if (r.findings.length>3) {
       const extra=el('details');

@@ -9,6 +9,8 @@ Start from `shelf new <project>/<topic>-YYYY-MM-DD.html --title "..."` in the li
 
 Choose the folder first: the first directory below the library root is the project, and each deeper directory is a subproject in **Explore graph**. For example, `Psi4/SCF/GPU/timing.html` belongs under `Psi4 → SCF → GPU`. Root reports default to General. Keep `project` aligned with the folder unless deliberately overriding it. To organize existing reports, start with `shelf-setup`.
 
+In nested libraries, omit `project` if the project should be inferred separately in each view. An explicit value (including one in a starter) applies to all views. Use the outer library root for `meta`, `build` and `check` to retain cross-library relationships and inherited exclusions.
+
 Choose `--template experiment` for paired observations, `--template benchmark` for time and memory, `--template math` for a parameterized equation, or `--template code-review` for an annotated diff. Use `--clean` instead when the examples don't fit. Replace all illustrative values, labels and captions before recording findings. These starters intentionally omit `findings` until classified.
 
 ## Make the result discoverable

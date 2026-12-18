@@ -172,7 +172,7 @@ function createMap({docs,edges},model) {
     notices(info,doc);
     for (const f of eligible.get(focus).findings) info.append(finding(doc,f));
     const connections=lines.filter(e=>e.from===focus || e.to===focus);
-    info.append(el('p',connections.length?'Links · arrows follow the author':'No links in this selection.'));
+    info.append(el('p',connections.length?'Links · arrows follow the author':'No local links in this selection.'));
     for (const e of connections) {
       const out=e.from===focus, other=out?e.to:e.from;
       const direction=e.relation==='suggested'?'≈':out?'→':'←';

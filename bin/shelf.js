@@ -19,8 +19,8 @@ Usage: shelf <command> [arguments] [--dir DIR]
   export --dry-run [--json]             Review files, embedded data and sharing warnings
   new <file.html> [--title TITLE] [--clean]  Create a starter with or without examples
       [--template experiment|benchmark|math|code-review]
-  build [DIR]                           Write shelf.html next to your reports
-  check [DIR]                           Validate metadata, graph and freshness
+  build [DIR]                           Write shelf.html here and in configured child libraries
+  check [DIR]                           Validate metadata, graph and all nested indexes
   search [terms] [--outcome positive|negative|inconclusive|na]
                  [--status due|superseded|current|missing|unclassified|isolated|unresolved|backfilled]
                  [--relation TYPE] [--context]
@@ -126,7 +126,8 @@ async function run() {
     return console.log(`Created ${args[0]}. ${values.clean?'Add results':'Replace the examples'} and fill in shelf-metadata.`);
   }
   if (building) {
-    const {docs,edges} = build(root,command==='check');
+    const {docs,edges,children} = build(root,command==='check');
+    for (const child of children||[]) console.log(`${child.title} · ${child.reports} report${child.reports===1?'':'s'} · ${child.path}`);
     return console.log(`${docs.length} reports · ${docs.flatMap(d=>d.findings).length} findings · ${edges.length} connections · ${path.join(root,'shelf.html')}`);
   }
   if (!['search','read','links','review'].includes(command)) throw Error(help);
@@ -178,6 +179,8 @@ async function run() {
     const links = edges.filter(e=>e.from===i || e.to===i).map(e=>({
       from:docs[e.from].path,relation:e.relation,to:docs[e.to].path
     }));
+    for (const {incoming,path,relation} of doc.outside||[])
+      links.push({from:incoming?path:doc.path,relation,to:incoming?doc.path:path,outside:true});
     return output(links,links.map(e=>`${e.from} → ${e.relation} → ${e.to}`).join('\n')||'No links');
   }
   const sections = doc.sections.filter(s=>!values.section || s[0]===values.section)

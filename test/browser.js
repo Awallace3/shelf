@@ -39,6 +39,11 @@ async function test() {
     fs.writeFileSync(path.join(nested,'Psi4','SCF','GPU','timing.html'),'<title>Timing</title>');
     build(nested);
     files.set('/nested',read('nested/shelf.html'));
+    fs.writeFileSync(path.join(nested,'Psi4','shelf.config.json'),'{"title":"Psi4 library"}');
+    fs.writeFileSync(path.join(nested,'overview.html'),'<title>Overview</title><a href="Psi4/SCF/GPU/timing.html">Timing</a>');
+    build(nested);
+    files.set('/tree/shelf.html',read('nested/shelf.html'));
+    files.set('/tree/Psi4/shelf.html',read('nested/Psi4/shelf.html'));
     for (const doc of demo.docs) files.set('/'+doc.path,read(doc.path));
     files.set('/trial',read('trial.html'));
     files.set('/clean',read('clean.html'));
@@ -232,6 +237,24 @@ async function test() {
     await page.select('#focus','0');
     assert.match(await page.$eval('#info',e=>e.textContent),/Psi4 \/ SCF \/ GPU/);
     await page.keyboard.press('Escape');
+    await page.goto(url+'/tree/shelf.html');
+    await page.waitForSelector('#libraries a');
+    assert.equal(await page.$$eval('article',nodes=>nodes.length),2);
+    await page.click('#libraries a');
+    await page.waitForSelector('article .outside summary');
+    assert.equal(await page.title(),'Psi4 library');
+    assert.equal(await page.$$eval('article',nodes=>nodes.length),1);
+    await page.click('article .outside summary');
+    assert.equal(await page.$eval('.outside a',a=>a.href),url+'/tree/overview.html');
+    await page.select('#relation','links');
+    assert.equal(await page.$$eval('article',nodes=>nodes.length),1);
+    await page.click('#graph');
+    await page.select('#focus','0');
+    assert(await page.$('#info .outside'));
+    await page.keyboard.press('Escape');
+    await page.click('#libraries a');
+    await page.waitForSelector('article');
+    assert.equal(page.url(),url+'/tree/shelf.html');
     for (const template of ['experiment','benchmark','math','code-review']) {
       await page.goto(url+'/'+template);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),template);

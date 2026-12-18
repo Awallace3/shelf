@@ -9,6 +9,8 @@ Use the existing `shelf.html` snapshot, from its directory or via `--dir`. If ab
 
 For scattered directories without a library, use `shelf-setup` first. By default `Psi4/SCF/GPU/timing.html` belongs to project `Psi4` and nested subprojects `SCF → GPU`. Use `--project Psi4` and check returned paths for the subproject. Root reports default to General; explicit `project` metadata wins. Folder proximity in the graph is not evidence of a relationship.
 
+When the library has configured children, search the outer snapshot for global results or use `--dir Psi4` to scope to a child. Child paths and inferred projects are relative to that view. `shelf links` marks cross-library edges with `outside: true`. Resolve those paths relative to the child root and switch to the authorized outer snapshot to read them. Rebuild from the outer root, not individual children.
+
 ```sh
 shelf search "cache" --outcome negative --json
 shelf search "cache" --outcome positive --json
