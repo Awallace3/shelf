@@ -199,6 +199,31 @@ shelf watch                      # rebuild on edits, Ctrl+C to stop
 
 `shelf export --dry-run --json` lists the proposed files, byte sizes and counts of embedded scripts, JSON blocks, styles and data URLs. Warnings flag some private-looking names, paths, credentials and external resources without printing their contents. These are heuristics, not a security audit. The preview doesn't decode binary assets, run scripts, or freeze the folder. Exclude unwanted files and rerun it after edits. Copy any required license notices separately.
 
+### Share a selection as a ZIP
+
+**Source checkout only until the next npm release.** Use `node /path/to/shelf/bin/shelf.js` instead of `shelf`. For a coworker who needs only a few reports, make a `selection.json` outside your library. Use exact paths relative to the library root, not search terms or globs:
+
+```json
+{
+  "title": "Cache experiments",
+  "reports": ["baseline.html", "runs/cache.html"],
+  "assets": ["figures/profile.png", "vendor/viewer.js", "vendor/LICENSE.txt"]
+}
+```
+
+From the library root, review the list before writing anything:
+
+```sh
+shelf export --select ../selection.json --dry-run
+shelf export ../experiments.zip --select ../selection.json --expect DIGEST
+```
+
+Replace `DIGEST` with the printed selection digest. `--expect` is optional but rejects changes since review. `--dry-run --json` includes file sizes and SHA-256 hashes. The destination must be a new ZIP outside the library. Extract the whole ZIP and open `shelf.html` to test it; the recipient doesn't need SHELF.
+
+Selection uses the last index as a list of eligible report paths, **not** a recursive scan. It reads those live HTML files and makes a single new index. It does not copy the source catalog, child indexes, configuration, backfilled metadata or search vectors. Only explicit report metadata and links between the selected reports contribute to the new graph.
+
+The original HTML is included **verbatim**, including scripts, embedded datasets and links to omitted material. This is not redaction. `assets` is an explicit list of additional files, even if normally excluded from indexing. List each required image, stylesheet, font, script and license notice; SHELF adds only the index, a new title-only configuration and its license. The preview flags some missing references but cannot discover every JavaScript or CSS dependency. Review assets separately. ZIP creation runs in memory, so use small selections. To rebuild the extracted library later, first resolve any metadata links to reports you left out.
+
 **`shelf: command not found`?** Check `node --version`, then try `npx @awallace3/shelf --version`. If that works, rerun `npm install -g @awallace3/shelf` with your active Node.js version. Make sure `$(npm prefix -g)/bin` (macOS/Linux) or the directory printed by `npm prefix -g` (Windows) is on your `PATH`.
 
 **Troubleshooting:** If a preview port is busy, use `shelf serve --port 0`. For a stale index run `shelf build` in the library root and then `shelf doctor`. When asking for help, include your OS, Node.js and SHELF versions and a minimal reproduction without private reports or credentials.

@@ -17,6 +17,8 @@ Usage: shelf <command> [arguments] [--dir DIR]
   coverage [DIR] [--project NAME] [--json]  Audit metadata in the last snapshot
   export DEST [--dir DIR]               Copy a portable library outside DIR
   export --dry-run [--json]             Review files, embedded data and sharing warnings
+  export --select FILE.json --dry-run [--json]  Review an explicit selection from the last index
+  export DEST.zip --select FILE.json [--expect DIGEST]  Package selected reports and assets
   new <file.html> [--title TITLE] [--clean]  Create a starter with or without examples
       [--template experiment|benchmark|math|code-review]
   build [DIR]                           Write shelf.html here and in configured child libraries
@@ -42,6 +44,7 @@ async function run() {
     allowPositionals:true,options:{
       ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set','status','relation','port'].map(key=>[key,{type:'string'}])),
       'add-pr':{type:'string',multiple:true},
+      select:{type:'string'},expect:{type:'string'},
       version:{type:'boolean',short:'v'},
       'dry-run':{type:'boolean'},approve:{type:'string'},
       template:{type:'string'},
@@ -50,6 +53,8 @@ async function run() {
   });
   if (values.version) return console.log(require('../package.json').version);
   if (!command || values.help || command==='help') return console.log(help);
+  if (values.select!==undefined && (command!=='export' || !values.select)) throw Error('Use --select FILE.json with export');
+  if (values.expect!==undefined && (!values.select || values['dry-run'])) throw Error('Use --expect when exporting a selection');
   if (values['dry-run'] && !['export','meta'].includes(command)) throw Error('Use --dry-run with export or meta');
   if (values.approve!==undefined && command!=='meta') throw Error('Use --approve with meta');
   if (values.template!==undefined && command!=='new') throw Error('Use --template with new');
@@ -95,6 +100,13 @@ async function run() {
     if (command==='watch') return watch(root,c=>console.log(`Built ${c.docs.length} reports`),e=>console.error(e.message));
     if (command==='serve') return preview(root,Number(values.port??8080));
     if (command==='export') {
+      if (values.select) {
+        if (args.length>1 || (!values['dry-run'] && !args.length)) throw Error('Use export --select FILE.json with --dry-run or DEST.zip');
+        const {plan,write}=require('../lib/selected')(root,values.select);
+        if (values['dry-run']) return console.log(values.json?JSON.stringify(plan,null,2):require('../lib/sharing').format(plan));
+        write(path.resolve(args[0]),values.expect);
+        return console.log(values.json?JSON.stringify(plan,null,2):`Exported ${plan.files.length} files to ${args[0]}`);
+      }
       if (values['dry-run']) {
         if (args.length>1) throw Error('Use shelf export [DEST] --dry-run');
         const {inspect,format}=require('../lib/sharing');
