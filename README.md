@@ -214,7 +214,7 @@ SHELF lays out the full catalog once per page load. Toggling projects, highlight
 
 ### Audit metadata coverage
 
-**Source checkout, after alpha.2:** Open **Metadata coverage** to review the whole library by project. Select a count to replace the current filters with its reports. The same audit works offline from the last `shelf.html` without scanning or changing your files:
+Open **Metadata coverage** to review the whole library by project. Select a count to replace the current filters with its reports. The same audit works offline from the last `shelf.html` without scanning or changing your files:
 
 ```sh
 shelf coverage
