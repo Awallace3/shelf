@@ -76,7 +76,7 @@ function figures() {
       }
     }
     draw();
-    new ResizeObserver(draw).observe(svg);
+    onWidthChange(svg,draw);
     window.addEventListener('themechange',draw);
   }
 }

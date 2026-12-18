@@ -1818,6 +1818,17 @@ function table(el, cols, rows, fmt = v => typeof v === 'number' ? v.toFixed(3) :
   el.innerHTML = `<table><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(v => `<td>${fmt(v)}</td>`).join('')}</tr>`).join('')}</table>`;
 }
 
+// SVG viewBox and diff row updates can change the observed height. Never
+// write layout in the observer callback, and ignore height-only changes.
+function onWidthChange(node, update) {
+  let width = node.clientWidth;
+  new ResizeObserver(() => {
+    if (node.clientWidth === width) return;
+    width = node.clientWidth;
+    requestAnimationFrame(() => { if (node.clientWidth) update(); });
+  }).observe(node);
+}
+
 /* minimal SVG line chart: series = [{name, color, pts:[[x,y],…]}] */
 function lineChart(svg, series, { xlab = '', ylab = '', xfmt = v => v.toFixed(1), yfmt = v => v.toFixed(2) } = {}) {
   const W = +svg.viewBox.baseVal.width, H = +svg.viewBox.baseVal.height, m = { l: 58, r: 16, t: 12, b: 42 };
@@ -1877,7 +1888,7 @@ function renderScene(){
 
     $('#shift').oninput=renderScene;
     for(const b of $$('[data-shift]')) b.onclick=()=>{$('#shift').value=b.dataset.shift;renderScene();};
-    window.addEventListener('themechange',renderScene);new ResizeObserver(renderScene).observe($('#scene'));renderScene();
+    window.addEventListener('themechange',renderScene);onWidthChange($('#scene'),renderScene);renderScene();
 
 /* code panes: <div class="codepane" data-lang data-path data-rev> with script.before / script.after
    (only script.after, or no class → plain highlighted pane). Toggle split / unified; long unchanged runs fold. */
@@ -2064,7 +2075,7 @@ function renderPane(p) {
   body.addEventListener('click', e => { const f = e.target.closest('tr.fold'); if (!f) return;
     const k = +f.dataset.k; ops.splice(k, 1, ...ops[k].hidden); draw(); });
   body.addEventListener('pointerdown', e => { const r = body.getBoundingClientRect(); if (e.clientY > r.bottom - 18 && e.clientX > r.right - 18) userSized = true; });
-  let lastW = 0; new ResizeObserver(() => { if (body.clientWidth !== lastW) { lastW = body.clientWidth; align(); } }).observe(body);
+  onWidthChange(body, align);
   p.revealLine = line => {
     const k = ops.findIndex(o => o.t === 'fold' && o.hidden.some(h => h.b !== undefined && h.b + sB === line));
     if (k >= 0) { ops.splice(k, 1, ...ops[k].hidden); draw(); }

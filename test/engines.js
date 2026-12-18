@@ -10,7 +10,7 @@ async function smoke(engine,url) {
     const page=await browser.newPage();
     page.setDefaultTimeout(10000);
     const errors=[];
-    page.on('pageerror',e=>errors.push(e.message));
+    page.on('pageerror',e=>errors.push(page.url()+': '+e.message));
     await page.goto(url);
     await page.waitForSelector('article');
     assert.equal(await page.locator('article').count(),9);
@@ -24,7 +24,12 @@ async function smoke(engine,url) {
     await page.waitForSelector('#cost');
     await page.click('[data-line="71"]');
     await page.waitForSelector('dialog[open] tr.flash');
-    await page.setViewportSize({width:390,height:844});
+    for (const width of [390,1280,390]) {
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      await page.waitForFunction(()=>[...document.querySelectorAll('svg.chart')].every(svg=>
+        svg.viewBox.baseVal.width===Math.max(285,svg.clientWidth)));
+    }
     await page.goto(url);
     await page.click('#menu');
     await page.click('#dismiss');
