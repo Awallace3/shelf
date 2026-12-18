@@ -29,6 +29,7 @@ Usage: shelf <command> [arguments] [--dir DIR]
   links <file.html> [--suggest] [--json]  Show links or unlinked candidates
   schema                                Print the v1 metadata JSON Schema
   meta <file.html> [--suggest] [--set JSON | --add-pr URL]  Inspect or patch live report metadata
+       [--dry-run | --approve HASH]     Preview an edit or apply the exact reviewed change
   review [--json]                       List reports due for review
   skills install [--dir PATH]           Copy missing skills to ~/.agents/skills or PATH
   skills status|update [--dir PATH]     Check or upgrade unmodified skills
@@ -42,14 +43,15 @@ async function run() {
       ...Object.fromEntries(['dir','title','outcome','tag','pr','project','limit','section','set','status','relation','port'].map(key=>[key,{type:'string'}])),
       'add-pr':{type:'string',multiple:true},
       version:{type:'boolean',short:'v'},
-      'dry-run':{type:'boolean'},
+      'dry-run':{type:'boolean'},approve:{type:'string'},
       template:{type:'string'},
       context:{type:'boolean'},clean:{type:'boolean'},json:{type:'boolean'},suggest:{type:'boolean'},help:{type:'boolean',short:'h'}
     }
   });
   if (values.version) return console.log(require('../package.json').version);
   if (!command || values.help || command==='help') return console.log(help);
-  if (values['dry-run'] && command!=='export') throw Error('Use --dry-run with export');
+  if (values['dry-run'] && !['export','meta'].includes(command)) throw Error('Use --dry-run with export or meta');
+  if (values.approve!==undefined && command!=='meta') throw Error('Use --approve with meta');
   if (values.template!==undefined && command!=='new') throw Error('Use --template with new');
   if (command==='start') {
     if (args.length!==1 || values.dir) throw Error('Use shelf start NEW_DIRECTORY');

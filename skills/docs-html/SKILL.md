@@ -35,6 +35,8 @@ Choose `--template experiment` for paired observations, `--template benchmark` f
 
 ### Maintain the graph without rereading HTML
 
+For retrospective backfills, use `shelf coverage --json` and `shelf search --status unclassified --json`. Read the cited evidence. Preview an indexed report's proposed `meta --set` or `--add-pr` edit with `--dry-run`. Show the before/after metadata and citations to the user; do not apply it without explicit approval. Then repeat the identical proposal with `--approve HASH` using the preview's `approval` value. If the source changed, review a fresh preview. Do not use a direct write to bypass a failed review.
+
 1. After writing headings, run `shelf meta runs/new.html --suggest` for the live metadata, section IDs and up to five **relative** candidate paths from the last build. Omit `--suggest` without a snapshot. Check the relevant evidence with `shelf read` (library-relative path) before linking. Don't convert similarity into evidence.
 2. `shelf meta runs/new.html --set '{"related":[{"path":"old.html","relation":"supersedes"}],"reviewAfter":"2027-01-15"}'` replaces just the named fields. Arrays replace in full: keep existing valid entries. Mark `supersedes` on the **new** page only when it replaces the old conclusion. A changed condition or failed replication is not automatically a replacement.
 3. Schedule `reviewAfter` only for a real reason to revisit. On `shelf review --json`, check affected evidence, fix the visible report first, then update its metadata. Set a new date or clear with `{"reviewAfter":""}`. Never silently flip a historical result. Batch edits, then rebuild and check once.

@@ -47,6 +47,25 @@ test('coverage is snapshot-only and distinguishes missing, unclassified and info
   delete catalog.docs[1].hasMetadata;
   assert.equal(coverage(catalog).total.unknown,1);
 });
+test('reviewed metadata requires the same live file and proposed edit',t=>{
+  const root=demo(t), meta=require('../lib/meta'),file='cache.html',full=path.join(root,file);
+  const before=fs.readFileSync(full,'utf8');
+  const set=JSON.stringify({findings:[{section:'memory',claim:'Used 144 MB',outcome:'negative'}]});
+  const preview=cli(root,'meta',file,'--set',set,'--dry-run');
+  assert.equal(preview.changed,true);
+  assert.equal(preview.evidence[0].citation,'cache.html#memory');
+  assert.match(preview.evidence[0].excerpt,/144 MB/);
+  assert.equal(preview.before.findings.length,2);
+  const approve=preview.approval;
+  assert.throws(()=>meta(root,file,{approve,set:'{"findings":[]}'}),/differs/);
+  assert.equal(fs.readFileSync(full,'utf8'),before);
+  fs.appendFileSync(full,'\n');
+  assert.throws(()=>meta(root,file,{approve,set}),/differs/);
+  assert.equal(fs.readFileSync(full,'utf8'),before+'\n');
+  const retry=meta(root,file,{set,'dry-run':true});
+  assert.deepEqual(cli(root,'meta',file,'--set',set,'--approve',retry.approval).metadata,retry.metadata);
+  assert.deepEqual(meta(root,file,{}).metadata.findings,JSON.parse(set).findings);
+});
 test('a mixed trial contributes only matching evidence to each filtered query',t=>{
   const root=demo(t), model=library(load(root));
   const rows=model.query({outcome:'negative',tag:'memory'});

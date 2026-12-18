@@ -214,7 +214,7 @@ SHELF lays out the full catalog once per page load. Toggling projects, highlight
 
 ### Audit metadata coverage
 
-Open **Metadata coverage** to review the whole library by project. Select a count to replace the current filters with its reports. The same audit works offline from the last `shelf.html` without scanning or changing your files:
+**Source checkout, after alpha.2:** Open **Metadata coverage** to review the whole library by project. Select a count to replace the current filters with its reports. The same audit works offline from the last `shelf.html` without scanning or changing your files:
 
 ```sh
 shelf coverage
@@ -224,6 +224,16 @@ shelf search --status isolated
 ```
 
 **No metadata** (`missing`) means no metadata block or reviewed backfill. **Unclassified** includes reports that have tags but no `findings` field; explicit `[]` is informational and counts as classified. **No links** (`isolated`) means no incoming or outgoing report links in the full catalog. **Unresolved links** (`unresolved`) flags relative HTML destinations absent from the snapshot, including excluded files. Use `shelf doctor` in ordinary SHELF libraries to check live HTML and fragments. `due` uses UTC review dates. Adapters can mark `backfilled` reports separately from native metadata. Counts overlap; rebuild older snapshots to distinguish missing from unknown.
+
+### Preview a backfill before writing
+
+For an indexed report, add `--dry-run` to `meta --set` or `meta --add-pr`. This returns the original and proposed metadata, section citations, short evidence excerpts and a review hash. It writes nothing. For example, in the Psi4 demo:
+
+```sh
+shelf meta dfhelper.html --set '{"reviewAfter":"2027-01-15"}' --dry-run
+```
+
+Review the full sections, not just the excerpts. After explicit approval, repeat the same edit with `--approve HASH` instead of `--dry-run`, using the returned `approval` value. The command refuses if the report bytes or proposed edit have changed. This guards against stale reviews, not unauthorized users: ordinary `meta --set` without either flag is still an immediate edit. Preview and approval use the last snapshot's report list, not a fresh directory walk. Rebuild after applying edits.
 
 ### Review and revise reports
 
