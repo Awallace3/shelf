@@ -23,6 +23,30 @@ function demo(t) {
 function cli(root,...args) {
   return JSON.parse(execFileSync(process.execPath,[path.join(__dirname,'../bin/shelf.js'),...args,'--json'],{cwd:root}));
 }
+test('coverage is snapshot-only and distinguishes missing, unclassified and informational reports',t=>{
+  const root=tmp(t);
+  fs.writeFileSync(path.join(root,'a.html'),'<h1>Legacy</h1><a href="b.html">See B</a>');
+  fs.writeFileSync(path.join(root,'b.html'),'<script id="shelf-metadata">{"project":"Study","tags":["lab"],"reviewAfter":"2001-01-01"}</script>');
+  fs.writeFileSync(path.join(root,'c.html'),'<script id="shelf-metadata">{"project":"Study","findings":[]}</script><a href="lost.html">Missing</a>');
+  build(root);
+  fs.writeFileSync(path.join(root,'lost.html'),'<p>Not indexed yet</p>');
+  const {total,reports}=cli(root,'coverage');
+  assert.deepEqual(total,{reports:3,withFindings:0,informational:1,native:2,unknown:0,missing:1,
+    unclassified:2,isolated:1,unresolved:1,due:1,backfilled:0});
+  assert.equal(cli(root,'coverage','--project','Study').total.unclassified,1);
+  const catalog=load(root),model=library(catalog);
+  for (const {path:file,flags} of reports) {
+    for (const status of flags) assert(model.query({status}).some(d=>d.path===file));
+  }
+  assert.deepEqual(cli(root,'search','--status','unresolved').results.map(d=>d.path),['c.html']);
+  catalog.docs[0].backfilled=true;
+  const {coverage}=require('../lib/search');
+  assert.equal(coverage(catalog).total.missing,0);
+  assert.equal(coverage(catalog).total.backfilled,1);
+  assert.equal(coverage(catalog).total.native,2);
+  delete catalog.docs[1].hasMetadata;
+  assert.equal(coverage(catalog).total.unknown,1);
+});
 test('a mixed trial contributes only matching evidence to each filtered query',t=>{
   const root=demo(t), model=library(load(root));
   const rows=model.query({outcome:'negative',tag:'memory'});

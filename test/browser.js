@@ -197,6 +197,13 @@ async function test() {
     await page.keyboard.press('Escape');
     await page.goto(url+'/archive');
     await page.waitForSelector('article');
+    await page.click('#coverage summary');
+    await page.waitForSelector('#coverage [aria-label="All projects: No metadata (160)"]');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.click('#coverage [aria-label="General: Unclassified (160)"]');
+    assert.equal(await page.$eval('#status',n=>n.value),'unclassified');
+    assert.match(page.url(),/project=General/);
+    await page.click('#clear');
     await page.click('#graph');
     assert.equal(await dots(),160);
     assert.equal(await page.$('#labels .report'),null);

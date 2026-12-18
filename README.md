@@ -212,6 +212,21 @@ SHELF lays out the full catalog once per page load. Toggling projects, highlight
 
 ## Keep the library current
 
+### Audit metadata coverage
+
+Open **Metadata coverage** to review the whole library by project. Select a count to replace the current filters with its reports. The same audit works offline from the last `shelf.html` without scanning or changing your files:
+
+```sh
+shelf coverage
+shelf coverage --project Performance --json
+shelf search --status unclassified --pr any --json
+shelf search --status isolated
+```
+
+**No metadata** (`missing`) means no metadata block or reviewed backfill. **Unclassified** includes reports that have tags but no `findings` field; explicit `[]` is informational and counts as classified. **No links** (`isolated`) means no incoming or outgoing report links in the full catalog. **Unresolved links** (`unresolved`) flags relative HTML destinations absent from the snapshot, including excluded files. Use `shelf doctor` in ordinary SHELF libraries to check live HTML and fragments. `due` uses UTC review dates. Adapters can mark `backfilled` reports separately from native metadata. Counts overlap; rebuild older snapshots to distinguish missing from unknown.
+
+### Review and revise reports
+
 Agents can inspect a live report without reading embedded charts, scripts or fonts into context. The command returns compact JSON with metadata and section IDs. `--suggest` searches the last snapshot using the current title, tags and headings for up to five candidate paths relative to this page. Verify the evidence before adding a link.
 
 ```sh

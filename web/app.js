@@ -80,6 +80,41 @@ async function start() {
   const fields=['q','outcome','tag','pr','period','sort','status','relation'];
   const bookmarks=savedSet('bookmarks'), saved=savedSet('searches');
   const params=new URLSearchParams(location.hash.slice(1));
+  for (const [key,label] of Object.entries(coverageLabels)) $('status').add(new Option(label,key));
+  const audit=$('coverage');
+  audit.ontoggle=()=>{
+    if (!audit.open) return;
+    const {total,projects}=coverage(catalog);
+    const columns={reports:'Reports',...coverageLabels};
+    if (!total.backfilled) delete columns.backfilled;
+    $('audit-note').textContent=`Whole library · ${total.withFindings} reports with findings · ${total.informational} informational · ${total.native} with native metadata. Select a count to replace the current filters.`;
+    const head=el('tr');
+    for (const title of ['Project',...Object.values(columns)]) head.append(el('th',title));
+    audit.querySelector('thead').replaceChildren(head);
+    const body=audit.querySelector('tbody');
+    body.replaceChildren();
+    for (const group of [total,...projects]) {
+      const row=el('tr'), title=group.project||'All projects';
+      row.append(el('th',title));
+      for (const [key,label] of Object.entries(columns)) {
+        const n=group[key], cell=el('td');
+        if (!n) cell.textContent='0';
+        else {
+          const drill=button(String(n),()=>{
+            reset();
+            $('status').value=key==='reports'?'':key;
+            audit.open=false;
+            choose(group.project||'');
+            audit.querySelector('summary').focus({preventScroll:true});
+          },'subtle');
+          drill.setAttribute('aria-label',`${title}: ${label} (${n})`);
+          cell.append(drill);
+        }
+        row.append(cell);
+      }
+      body.append(row);
+    }
+  };
   let project=params.get('project')||'';
   let starred=params.get('stars')==='1', terms=new Set();
   for (const name of [...new Set(catalog.edges.map(e=>e.relation))].sort())

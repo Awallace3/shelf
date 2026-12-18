@@ -14,6 +14,7 @@ Usage: shelf <command> [arguments] [--dir DIR]
   serve [DIR] [--port N]                Preview indexed HTML on loopback
   watch [DIR]                           Rebuild whenever reports change
   doctor [DIR] [--json]                 Check links, IDs, metadata and freshness
+  coverage [DIR] [--project NAME] [--json]  Audit metadata in the last snapshot
   export DEST [--dir DIR]               Copy a portable library outside DIR
   export --dry-run [--json]             Review files, embedded data and sharing warnings
   new <file.html> [--title TITLE] [--clean]  Create a starter with or without examples
@@ -21,7 +22,8 @@ Usage: shelf <command> [arguments] [--dir DIR]
   build [DIR]                           Write shelf.html next to your reports
   check [DIR]                           Validate metadata, graph and freshness
   search [terms] [--outcome positive|negative|inconclusive|na]
-                 [--status due|superseded|current] [--relation TYPE] [--context]
+                 [--status due|superseded|current|missing|unclassified|isolated|unresolved|backfilled]
+                 [--relation TYPE] [--context]
                  [--tag TAG] [--pr any|OWNER/REPO#N] [--project NAME] [--limit N] [--json]
   read <file.html> [--section ID] [--json]
   links <file.html> [--suggest] [--json]  Show links or unlinked candidates
@@ -54,7 +56,7 @@ async function run() {
     return require('../lib/start')(path.resolve(args[0]));
   }
   const {build,load} = require('../lib/catalog');
-  const {library} = require('../lib/search');
+  const {library,coverage,coverageLabels} = require('../lib/search');
   if (command==='schema') return console.log(JSON.stringify(require('../lib/metadata-v1.schema.json'),null,2));
   if (values.context && command!=='search') throw Error('Use --context with search');
   if (command==='demo') {
@@ -62,6 +64,18 @@ async function run() {
     const {demoRoot,copyDemo,preview}=require('../lib/workspace');
     if (!args.length) return preview(demoRoot,Number(values.port??0));
     console.log(`Open ${copyDemo(path.resolve(args[0]))}`);
+    return;
+  }
+  if (command==='coverage') {
+    if (args.length>1 || (args.length && values.dir)) throw Error('Use shelf coverage [DIR] [--project NAME] [--json]');
+    const audit=coverage(load(path.resolve(values.dir||args[0]||'.')),values.project);
+    if (values.json) return console.log(JSON.stringify(audit,null,2));
+    const {total,projects}=audit;
+    console.log(`${total.reports} reports · ${total.withFindings} with findings · ${total.informational} informational · ${total.native} native metadata`);
+    if (total.unknown) console.log('Metadata presence unknown in older snapshots. Rebuild to audit missing metadata.');
+    const columns=['reports',...Object.keys(coverageLabels)];
+    console.log(['Project',...columns].join('\t'));
+    for (const row of [{project:'All',...total},...projects]) console.log([row.project,...columns.map(k=>row[k])].join('\t'));
     return;
   }
   const building = ['build','check'].includes(command);

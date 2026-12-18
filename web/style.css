@@ -67,6 +67,17 @@ article .meta button:not(:first-child) { color:var(--muted) }
 .positive { color:var(--s3) } .negative { color:var(--negative) }
 .inconclusive { color:var(--s4) } .mixed { color:var(--mixed) } .unmarked { color:var(--muted) }
 .controls { margin:21px 0; gap:8px }
+#coverage { margin:0 0 16px; color:var(--text-secondary); font-size:14px }
+#coverage summary { width:fit-content; cursor:pointer; color:var(--s1); padding-block:4px }
+#coverage p { margin:6px 0 }
+.audit-scroll { overflow:auto; max-height:48dvh; border:1px solid var(--axis); border-radius:8px }
+#coverage table { border-spacing:0; width:100%; font-variant-numeric:tabular-nums }
+#coverage th,#coverage td { padding:6px 10px; border-bottom:1px solid var(--grid); text-align:right; white-space:nowrap }
+#coverage th { background:var(--surface-1); font-weight:550; position:sticky }
+#coverage thead th { top:0; z-index:1 }
+#coverage th:first-child { left:0; text-align:left; white-space:normal; min-width:9em; max-width:14em; overflow-wrap:anywhere }
+#coverage thead th:first-child { z-index:2 }
+#coverage button { min-width:30px; min-height:28px; text-align:right }
 label { cursor:pointer; color:var(--text-secondary); font-size:14.5px }
 input[type=checkbox] { vertical-align:middle; margin-right:6px; accent-color:var(--s1) }
 #summary { font-size:15px; color:var(--text-secondary); padding:0 0 9px; border-bottom:1px solid var(--axis) }

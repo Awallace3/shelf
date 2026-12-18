@@ -37,11 +37,19 @@
       <option value="na">N/A · Informational</option>
     </select>
     <select id="tag" aria-label="Tag"><option value="">All tags</option></select>
-    <select id="status" aria-label="Report status"><option value="">All statuses</option><option value="due">Review due</option><option value="superseded">Superseded</option><option value="current">Not superseded</option></select>
+    <select id="status" aria-label="Report status"><option value="">All statuses</option><option value="superseded">Superseded</option><option value="current">Not superseded</option></select>
     <select id="relation" aria-label="Relationship"><option value="">All relationships</option></select>
     <select id="pr" aria-label="GitHub pull request"><option value="">All reports</option><option value="any">With GitHub PRs</option></select>
     <select id="sort" aria-label="Sort by"><option value="">Best match</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
   </div>
+  <details id="coverage">
+    <summary>Metadata coverage</summary>
+    <p id="audit-note"></p>
+    <div class="audit-scroll" tabindex="0" role="region" aria-label="Metadata coverage by project">
+      <table aria-label="All reports by project"><thead></thead><tbody></tbody></table>
+    </div>
+    <p>Counts overlap. No metadata means neither a metadata block nor a reviewed backfill. Unclassified excludes informational reports. No links counts reports with no incoming or outgoing connections. Unresolved links may point outside this index.</p>
+  </details>
   <div class="row spread" id="summary">
     <strong id="count" role="status">Opening library…</strong>
     <button id="stars" aria-pressed="false">★ Bookmarks</button>
